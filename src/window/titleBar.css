@@ -1,0 +1,17 @@
+.monaco-workbench .part.titlebar
+{
+	--product-icon: url('/icon.png');
+}
+
+.monaco-workbench .part.titlebar > .titlebar-container > .titlebar-left > .window-appicon:not(.codicon)
+{
+	background-size: 20px;
+}
+
+.monaco-workbench .titlebar-right > #window-controls
+{
+	position: static;
+	flex-shrink: 0;
+	height: 100%;
+	order: 100;
+}

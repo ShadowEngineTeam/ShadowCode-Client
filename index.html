@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="UTF-8" />
+	<title>Shadow Code</title>
+	<style>
+		html, body, #workbench { margin: 0; height: 100%; width: 100%; overflow: hidden; }
+		body { background: #1f1f1f; }
+		#startup {
+			position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column;
+			align-items: center; justify-content: center; gap: 12px; padding: 32px; box-sizing: border-box;
+			background: #1f1f1f; color: #cccccc; font: 14px "Segoe UI", system-ui, sans-serif; text-align: center;
+		}
+		#startup[hidden], #startup-spinner[hidden] { display: none; }
+		#startup-spinner {
+			width: 32px; height: 32px; box-sizing: border-box; border: 3px solid #3c3c3c; border-top-color: #0078d4;
+			border-radius: 50%; animation: spin 1s linear infinite;
+		}
+		@keyframes spin { to { transform: rotate(360deg); } }
+		#startup pre {
+			max-width: 100%; max-height: 40%; overflow: auto; margin: 0; padding: 12px; box-sizing: border-box;
+			background: #181818; text-align: left; font-size: 12px; user-select: text;
+		}
+		#startup pre:empty, #startup button[hidden] { display: none; }
+		#startup button { padding: 6px 16px; border: 0; background: #0078d4; color: white; font: inherit; cursor: pointer; }
+		#startup-title-bar { position: absolute; top: 0; left: 0; right: 0; height: 35px; app-region: drag; }
+		#window-controls { position: fixed; top: 0; right: 0; z-index: 3000; display: flex; height: 35px; app-region: no-drag; }
+		#window-controls[hidden] { display: none; }
+		#window-controls button {
+			width: 46px; height: 100%; padding: 0; border: 0; background: none;
+			color: var(--vscode-titleBar-activeForeground, #cccccc); font: 10px "Segoe Fluent Icons", "Segoe MDL2 Assets";
+		}
+		#window-controls button:hover { background: rgba(128, 128, 128, 0.25); }
+		#window-controls #window-close:hover { background: #e81123; color: white; }
+		/* The page covers the window's own top border */
+		#window-resize-top { position: fixed; top: 0; left: 0; right: 0; height: 4px; z-index: 3001; cursor: ns-resize; app-region: no-drag; }
+	</style>
+</head>
+<body>
+	<div id="workbench"></div>
+	<div id="startup">
+		<div id="startup-title-bar"></div>
+		<div id="startup-spinner" role="status" aria-label="Loading"></div>
+		<div id="startup-message"></div>
+		<pre id="startup-details"></pre>
+		<button id="startup-retry" hidden onclick="location.reload()">Try again</button>
+	</div>
+	<div id="window-controls" hidden>
+		<button id="window-minimize" aria-label="Minimize" tabindex="-1">&#xE921;</button>
+		<button id="window-maximize" aria-label="Maximize" tabindex="-1">&#xE922;</button>
+		<button id="window-close" aria-label="Close" tabindex="-1">&#xE8BB;</button>
+	</div>
+	<div id="window-resize-top" hidden></div>
+	<script>
+		// Lives here so it still works when the main script can't load
+		window.showStartupError = function (message, details) {
+			document.getElementById('startup').hidden = false;
+			document.getElementById('startup-spinner').hidden = true;
+			document.getElementById('startup-message').textContent = message;
+			document.getElementById('startup-details').textContent = details || '';
+			document.getElementById('startup-retry').hidden = false;
+		};
+	</script>
+	<script>
+		// Here so the window buttons work before the editor has loaded, or when it can't
+		(function () {
+			const params = new URLSearchParams(location.hash.slice(1));
+			const controls = document.getElementById('window-controls');
+			const maximize = document.getElementById('window-maximize');
+			const resizer = document.getElementById('window-resize-top');
+			let timeout;
+
+			// Not over the WebSocket, its requests can wait behind thousands of others
+			async function request(method) {
+				const url = `http://127.0.0.1:${params.get('port')}/bridge/request?token=${params.get('token')}`;
+				const response = await fetch(url, {method: 'POST', body: JSON.stringify({id: 0, method: method})});
+				return (await response.json()).result;
+			}
+
+			async function update() {
+				const state = await request('window.state');
+				controls.hidden = !state.customFrame;
+				resizer.hidden = !state.customFrame || state.maximized;
+				maximize.textContent = state.maximized ? '\uE923' : '\uE922';
+				maximize.ariaLabel = state.maximized ? 'Restore' : 'Maximize';
+			}
+
+			document.getElementById('window-minimize').onclick = () => request('window.minimize');
+			maximize.onclick = () => request('window.toggleMaximize');
+			document.getElementById('window-close').onclick = () => request('window.close');
+			resizer.onmousedown = () => request('window.resizeTop');
+			// Keeps the focus where it was, like native window buttons
+			controls.onmousedown = (event) => event.preventDefault();
+
+			window.addEventListener('resize', () => {
+				clearTimeout(timeout);
+				timeout = setTimeout(update, 50);
+			});
+
+			if (params.has('port'))
+				update();
+		})();
+	</script>
+	<script type="module" src="/src/main.ts" onerror="showStartupError('The editor files could not be loaded.')"></script>
+</body>
+</html>

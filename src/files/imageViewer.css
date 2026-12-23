@@ -1,0 +1,38 @@
+.shadow-image-viewer
+{
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	min-height: 100%;
+	padding: 24px;
+	box-sizing: border-box;
+}
+
+.shadow-image-viewer > img
+{
+	max-width: 100%;
+	max-height: calc(100vh - 220px);
+	cursor: zoom-in;
+	background: repeating-conic-gradient(#80808040 0% 25%, transparent 0% 50%) 0 0 / 16px 16px;
+}
+
+.shadow-image-viewer.actual-size
+{
+	align-items: safe center;
+	width: max-content;
+	min-width: 100%;
+}
+
+.shadow-image-viewer.actual-size > img
+{
+	max-width: none;
+	max-height: none;
+	cursor: zoom-out;
+}
+
+.shadow-image-viewer > span
+{
+	color: var(--vscode-descriptionForeground);
+}

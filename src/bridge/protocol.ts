@@ -1,0 +1,114 @@
+/**
+ * Has to match Bridge.PROTOCOL_VERSION in source/bridge/Bridge.hx
+ */
+export const PROTOCOL_VERSION:number = 4;
+
+export type FileType = 'file' | 'directory';
+
+export interface AppInfo
+{
+	protocol:number;
+	platform:string;
+	root:string;
+	userData:string;
+	hxml:string;
+	name:string | null;
+}
+
+export interface FileInfo
+{
+	type:FileType;
+	size:number;
+	mtime:number;
+	readonly:boolean;
+}
+
+export interface DirectoryEntry
+{
+	name:string;
+	type:FileType;
+}
+
+export interface FileChange
+{
+	path:string;
+	type:'added' | 'updated' | 'deleted';
+}
+
+export interface RunResult
+{
+	code:number | null;
+	output:string;
+	errors:string;
+}
+
+export interface WindowState
+{
+	customFrame:boolean;
+	maximized:boolean;
+}
+
+/**
+ * Everything the app can be asked for
+ */
+export interface Requests
+{
+	'app.info':{ params:void; result:AppInfo };
+	'fs.stat':{ params:{ path:string }; result:FileInfo };
+	'fs.readDir':{ params:{ path:string }; result:DirectoryEntry[] };
+	'fs.readFile':{ params:{ path:string }; result:Uint8Array };
+	'fs.writeFile':{ params:{ path:string; create:boolean; overwrite:boolean }; result:null };
+	'fs.createFolder':{ params:{ path:string }; result:null };
+	'fs.rename':{ params:{ path:string; newPath:string; overwrite:boolean }; result:null };
+	'fs.delete':{ params:{ path:string; recursive:boolean; useTrash:boolean }; result:null };
+	'haxe.run':{ params:{ program:string; args:string[] }; result:RunResult };
+	'haxe.start':{ params:{ id:number; args:string[] }; result:null };
+	'haxe.write':{ params:{ id:number }; result:null };
+	'haxe.stop':{ params:{ id:number }; result:null };
+	'window.state':{ params:void; result:WindowState };
+	'window.minimize':{ params:void; result:null };
+	'window.toggleMaximize':{ params:void; result:null };
+	'window.close':{ params:void; result:null };
+	'window.closeNow':{ params:void; result:null };
+	'window.askBeforeClosing':{ params:void; result:null };
+	'window.closeSeen':{ params:void; result:null };
+	'window.resizeTop':{ params:void; result:null };
+}
+
+export type Method = keyof Requests;
+
+/**
+ * Everything the app can tell the editor without being asked
+ */
+export interface Events
+{
+	'fs.changed':FileChange[];
+	'fs.missedChanges':null;
+	'haxe.output':{ id:number; stream:'stdout' | 'stderr' };
+	'haxe.exit':{ id:number; code:number | null };
+	'window.closeAsked':null;
+}
+
+export type ErrorCode =
+	| 'UnknownMethod'
+	| 'Internal'
+	| 'NotFound'
+	| 'Exists'
+	| 'NotADirectory'
+	| 'IsADirectory'
+	| 'NoPermissions'
+	| 'InvalidPath'
+	| 'Disconnected';
+
+export interface ResponseMessage
+{
+	id:number;
+	result?:unknown;
+	error?:{ code:ErrorCode; message:string };
+}
+
+export interface EventMessage
+{
+	event:string;
+	params:unknown;
+}

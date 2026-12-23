@@ -1,39 +1,50 @@
 {
-  "name": "client",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "build": "vite build"
-  },
-  "dependencies": {
-    "@codingame/monaco-vscode-api": "^25.1.2",
-    "@codingame/monaco-vscode-configuration-service-override": "^25.1.2",
-    "@codingame/monaco-vscode-editor-service-override": "^25.1.2",
-    "@codingame/monaco-vscode-environment-service-override": "^25.1.2",
-    "@codingame/monaco-vscode-explorer-service-override": "^25.1.2",
-    "@codingame/monaco-vscode-extensions-service-override": "^25.1.2",
-    "@codingame/monaco-vscode-files-service-override": "^25.1.2",
-    "@codingame/monaco-vscode-host-service-override": "^25.1.2",
-    "@codingame/monaco-vscode-languages-service-override": "^25.1.2",
-    "@codingame/monaco-vscode-lifecycle-service-override": "^25.1.2",
-    "@codingame/monaco-vscode-model-service-override": "^25.1.2",
-    "@codingame/monaco-vscode-quickaccess-service-override": "^25.1.2",
-    "@codingame/monaco-vscode-storage-service-override": "^25.1.2",
-    "@codingame/monaco-vscode-textmate-service-override": "^25.1.2",
-    "@codingame/monaco-vscode-theme-defaults-default-extension": "^25.1.2",
-    "@codingame/monaco-vscode-theme-service-override": "^25.1.2",
-    "@codingame/monaco-vscode-workbench-service-override": "^25.1.2",
-    "monaco-editor": "npm:@codingame/monaco-vscode-editor-api@^25.1.2",
-    "monaco-languageclient": "^10.7.0",
-    "vscode": "npm:@codingame/monaco-vscode-extension-api@^25.1.2",
-    "vscode-jsonrpc": "^8.0.0",
-    "vscode-languageclient": "^9.0.0"
-  },
-  "devDependencies": {
-    "@codingame/esbuild-import-meta-url-plugin": "^1.0.3",
-    "@vscode/vscode-languagedetection": "^1.0.22",
-    "vite": "^8.0.2",
-    "vscode-oniguruma": "^2.0.1",
-    "vscode-textmate": "^9.2.0"
-  }
+	"name": "shadow-code-client",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"build": "tsc && vite build",
+		"check": "tsc",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"@codingame/monaco-vscode-api": "^41.0.0",
+		"@codingame/monaco-vscode-configuration-service-override": "^41.0.0",
+		"@codingame/monaco-vscode-dialogs-service-override": "^41.0.0",
+		"@codingame/monaco-vscode-environment-service-override": "^41.0.0",
+		"@codingame/monaco-vscode-explorer-service-override": "^41.0.0",
+		"@codingame/monaco-vscode-extensions-service-override": "^41.0.0",
+		"@codingame/monaco-vscode-files-service-override": "^41.0.0",
+		"@codingame/monaco-vscode-host-service-override": "^41.0.0",
+		"@codingame/monaco-vscode-json-default-extension": "^41.0.0",
+		"@codingame/monaco-vscode-keybindings-service-override": "^41.0.0",
+		"@codingame/monaco-vscode-languages-service-override": "^41.0.0",
+		"@codingame/monaco-vscode-lifecycle-service-override": "^41.0.0",
+		"@codingame/monaco-vscode-log-service-override": "^41.0.0",
+		"@codingame/monaco-vscode-markers-service-override": "^41.0.0",
+		"@codingame/monaco-vscode-model-service-override": "^41.0.0",
+		"@codingame/monaco-vscode-notifications-service-override": "^41.0.0",
+		"@codingame/monaco-vscode-outline-service-override": "^41.0.0",
+		"@codingame/monaco-vscode-output-service-override": "^41.0.0",
+		"@codingame/monaco-vscode-preferences-service-override": "^41.0.0",
+		"@codingame/monaco-vscode-quickaccess-service-override": "^41.0.0",
+		"@codingame/monaco-vscode-search-service-override": "^41.0.0",
+		"@codingame/monaco-vscode-storage-service-override": "^41.0.0",
+		"@codingame/monaco-vscode-textmate-service-override": "^41.0.0",
+		"@codingame/monaco-vscode-theme-defaults-default-extension": "^41.0.0",
+		"@codingame/monaco-vscode-theme-service-override": "^41.0.0",
+		"@codingame/monaco-vscode-theme-seti-default-extension": "^41.0.0",
+		"@codingame/monaco-vscode-workbench-service-override": "^41.0.0",
+		"@codingame/monaco-vscode-working-copy-service-override": "^41.0.0",
+		"buffer": "^6.0.3",
+		"monaco-editor": "npm:@codingame/monaco-vscode-editor-api@^41.0.0",
+		"vscode": "npm:@codingame/monaco-vscode-extension-api@^41.0.0",
+		"vscode-languageclient": "^12.0.0"
+	},
+	"devDependencies": {
+		"typescript": "^7.1.2",
+		"vite": "^8.4.5",
+		"vitest": "^5.1.2"
+	}
 }

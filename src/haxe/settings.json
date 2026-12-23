@@ -1,0 +1,281 @@
+{
+	"title": "Haxe",
+	"properties": {
+		"haxe.enableCodeLens": {
+			"markdownDescription": "Enable code lens to show some statistics",
+			"type": "boolean",
+			"default": false
+		},
+		"haxe.enableDiagnostics": {
+			"markdownDescription": "Enable automatic diagnostics of Haxe files, run automatically on open and save.",
+			"type": "boolean",
+			"default": true
+		},
+		"haxe.diagnosticsForAllOpenFiles": {
+			"markdownDescription": "When using Haxe >= 4.3.5, diagnostics will run for all open Haxe files instead of current file unless this option is set to false",
+			"type": "boolean",
+			"default": true
+		},
+		"haxe.diagnosticsPathFilter": {
+			"markdownDescription": "A regex that paths of source files have to match to be included in diagnostics. Defaults to `\"${workspaceRoot}\"` so only files within your workspace are included. You can use `\"${haxelibPath}/<library-name>\"` to only show results for a specific haxelib. Use `\".*?\"` to see all results, including haxelibs.",
+			"type": "string",
+			"default": "${workspaceRoot}"
+		},
+		"haxe.useLegacyDiagnostics": {
+			"markdownDescription": "Haxe 4.3.5 introduces new Json RPC based diagnostics. in order to be able to opt out of them set option to true. *Note:* will stop working on nightlies once #11413 gets merged",
+			"type": "boolean",
+			"default": false
+		},
+		"haxe.enableSignatureHelpDocumentation": {
+			"markdownDescription": "Whether signature help should include documentation or not.",
+			"type": "boolean",
+			"default": true
+		},
+		"haxe.buildCompletionCache": {
+			"markdownDescription": "Speed up completion by building the project once on startup to initialize the cache.",
+			"type": "boolean",
+			"default": true
+		},
+		"haxe.enableCompletionCacheWarning": {
+			"markdownDescription": "Whether a warning popup should be shown if the completion cache build has failed.",
+			"type": "boolean",
+			"default": true
+		},
+		"haxe.exclude": {
+			"markdownDescription": "A list of dot paths (packages, modules, types) to exclude from classpath parsing, completion and workspace symbols. Can be useful to improve performance.",
+			"type": "array",
+			"default": [
+				"zpp_nape"
+			]
+		},
+		"haxe.maxCompletionItems": {
+			"type": "integer",
+			"default": 1000,
+			"markdownDescription": "Upper limit for the number of completion items that can be shown at once."
+		},
+		"haxe.postfixCompletion": {
+			"markdownDescription": "Options for postfix completion",
+			"type": "object",
+			"default": {},
+			"additionalProperties": false,
+			"properties": {
+				"level": {
+					"markdownDescription": "Which kinds of postfix completions to include",
+					"type": "string",
+					"default": "full",
+					"enum": [
+						"full",
+						"filtered",
+						"off"
+					],
+					"markdownEnumDescriptions": [
+						"Show all postfix completion items.",
+						"Only show items that apply to specific types like `for` and `switch`.",
+						"Disable postfix completion."
+					]
+				}
+			}
+		},
+		"haxe.codeGeneration": {
+			"markdownDescription": "Options for code generation",
+			"type": "object",
+			"default": {},
+			"additionalProperties": false,
+			"properties": {
+				"functions": {
+					"markdownDescription": "Options for generating functions",
+					"type": "object",
+					"default": {},
+					"additionalProperties": false,
+					"properties": {
+						"anonymous": {
+							"markdownDescription": "Options for generating anonymous functions",
+							"type": "object",
+							"default": {},
+							"additionalProperties": false,
+							"properties": {
+								"returnTypeHint": {
+									"markdownDescription": "In which case to include return type hints",
+									"type": "string",
+									"default": "never",
+									"enum": [
+										"always",
+										"never",
+										"non-void"
+									]
+								},
+								"argumentTypeHints": {
+									"markdownDescription": "Whether to include type hints for arguments",
+									"type": "boolean",
+									"default": false
+								},
+								"useArrowSyntax": {
+									"markdownDescription": "Whether to use arrow function syntax (Haxe 4+)",
+									"type": "boolean",
+									"default": true
+								},
+								"explicitNull": {
+									"markdownDescription": "Whether to wrap types in `Null<T>` even if it can be omitted (for optional arguments with `?`)",
+									"type": "boolean",
+									"default": false
+								}
+							}
+						},
+						"field": {
+							"markdownDescription": "Options for generating field-level functions",
+							"type": "object",
+							"default": {},
+							"additionalProperties": false,
+							"properties": {
+								"returnTypeHint": {
+									"markdownDescription": "In which case to include return type hints",
+									"type": "string",
+									"default": "non-void",
+									"enum": [
+										"always",
+										"never",
+										"non-void"
+									]
+								},
+								"argumentTypeHints": {
+									"markdownDescription": "Whether to include type hints for arguments",
+									"type": "boolean",
+									"default": true
+								},
+								"placeOpenBraceOnNewLine": {
+									"markdownDescription": "Whether to place `{` in a new line",
+									"type": "boolean",
+									"default": false
+								},
+								"explicitPublic": {
+									"markdownDescription": "Whether to include the public visibility modifier even if it can be omitted",
+									"type": "boolean",
+									"default": false
+								},
+								"explicitPrivate": {
+									"markdownDescription": "Whether to include the private visibility modifier even if it can be omitted",
+									"type": "boolean",
+									"default": false
+								},
+								"explicitNull": {
+									"markdownDescription": "Whether to wrap types in `Null<T>` even if it can be omitted (for optional arguments with `?`)",
+									"type": "boolean",
+									"default": false
+								}
+							}
+						}
+					}
+				},
+				"imports": {
+					"markdownDescription": "Options for generating imports",
+					"type": "object",
+					"default": {},
+					"additionalProperties": false,
+					"properties": {
+						"enableAutoImports": {
+							"markdownDescription": "Whether to insert an import automatically when selecting a not-yet-imported type from completion. If `false`, the fully qualified name is inserted instead.",
+							"type": "boolean",
+							"default": true
+						},
+						"style": {
+							"markdownDescription": "How to deal with module subtypes when generating imports.",
+							"type": "string",
+							"default": "type",
+							"enum": [
+								"type",
+								"module"
+							],
+							"markdownEnumDescriptions": [
+								"Import only the specific sub-type (`import pack.Foo.Type`).",
+								"Import the entire module the sub-type lives in (`import pack.Foo`)."
+							]
+						}
+					}
+				},
+				"switch": {
+					"markdownDescription": "Options for generating switch expressions",
+					"type": "object",
+					"default": {},
+					"additionalProperties": false,
+					"properties": {
+						"parentheses": {
+							"markdownDescription": "Whether to wrap the switch subject in parentheses",
+							"type": "boolean",
+							"default": false
+						}
+					}
+				}
+			}
+		},
+		"haxe.importsSortOrder": {
+			"markdownDescription": "Sort order of imports",
+			"type": "string",
+			"default": "all-alphabetical",
+			"enum": [
+				"all-alphabetical",
+				"stdlib -> libs -> project",
+				"non-project -> project"
+			]
+		},
+		"haxe.inlayHints": {
+			"markdownDescription": "Options for inlay hints feature",
+			"type": "object",
+			"default": {
+				"variableTypes": false,
+				"parameterNames": false,
+				"parameterTypes": false,
+				"functionReturnTypes": false,
+				"conditionals": false
+			},
+			"additionalProperties": false,
+			"properties": {
+				"variableTypes": {
+					"markdownDescription": "Show inlay hints for variables",
+					"type": "boolean",
+					"default": false
+				},
+				"parameterNames": {
+					"markdownDescription": "Show inlay hints for parameter names",
+					"type": "boolean",
+					"default": false
+				},
+				"parameterTypes": {
+					"markdownDescription": "Show inlay hints for parameter types",
+					"type": "boolean",
+					"default": false
+				},
+				"functionReturnTypes": {
+					"markdownDescription": "Show inlay hints for function return types",
+					"type": "boolean",
+					"default": false
+				},
+				"conditionals": {
+					"markdownDescription": "Show inlay hints for conditionals",
+					"type": "boolean",
+					"default": false
+				}
+			}
+		},
+		"haxe.disableInlineValue": {
+			"markdownDescription": "Disable inline value feature. Stops value annotations from showing up during debugging.",
+			"type": "boolean",
+			"default": true
+		},
+		"haxe.renameSourceFolders": {
+			"markdownDescription": "Folders to look for renamable identifiers. Rename will not see or touch files outside of those folders.",
+			"type": "array",
+			"default": [
+				"src",
+				"source",
+				"Source",
+				"test",
+				"tests"
+			]
+		},
+		"haxe.disableRefactorCache": {
+			"markdownDescription": "Disable refactor / rename cache. Will also disbale all rename and refactor options (and inline value feature).",
+			"type": "boolean",
+			"default": false
+		}
+	}
+}

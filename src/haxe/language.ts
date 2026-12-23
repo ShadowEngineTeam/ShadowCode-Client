@@ -1,0 +1,84 @@
+import type { IExtensionManifest } from '@codingame/monaco-vscode-api/extensions';
+import haxeGrammar from './grammars/haxe.tmLanguage.json?url';
+import argumentGrammar from './grammars/haxeArgument.tmLanguage.json?url';
+import typeGrammar from './grammars/haxeType.tmLanguage.json?url';
+import hxmlGrammar from './grammars/hxml.tmLanguage.json?url';
+import settings from './settings.json';
+
+const brackets:string[][] = [['{', '}'], ['[', ']'], ['(', ')']];
+const quotes:string[][] = [['"', '"'], ["'", "'"]];
+const docStart:string = '^\\s*/\\*\\*(?!/)([^*]|\\*(?!/))*$';
+
+const haxeConfiguration:object = {
+	comments: {lineComment: '//', blockComment: ['/*', '*/']},
+	brackets,
+	autoClosingPairs: [
+		...brackets,
+		{open: '"', close: '"', notIn: ['string']},
+		{open: "'", close: "'", notIn: ['string', 'comment']},
+		{open: '/**', close: ' */', notIn: ['string']}
+	],
+	autoCloseBefore: ';:.,=}])> \n\t\'',
+	surroundingPairs: [...brackets, ...quotes, ['<', '>']],
+	folding: {
+		markers: {
+			start: '^\\s*/[/*]\\s*[#{]?\\s*region\\b',
+			end: '^\\s*/[/*]\\s*[#}]?\\s*end ?region\\b'
+		}
+	},
+	indentationRules: {
+		increaseIndentPattern: '^((?!//).)*(\\{[^}"\'`]*|\\([^)"\'`]*|\\[[^\\]"\'`]*)$',
+		decreaseIndentPattern: '^((?!.*?/\\*).*\\*/)?\\s*[}\\]].*$',
+		indentNextLinePattern: '(^\\s*(for|while|do|if|else|try|catch)|function)\\b(?!.*[;{}]\\s*(//.*|/[*].*[*]/\\s*)?$)'
+	},
+	onEnterRules: [
+		// Between /** and */
+		{beforeText: docStart, afterText: '^\\s*\\*/$', action: {indent: 'indentOutdent', appendText: ' * '}},
+		{beforeText: docStart, action: {indent: 'none', appendText: ' * '}},
+		// After a line that starts with *
+		{beforeText: '^(\\t|[ ])*[ ]\\*([ ]([^*]|\\*(?!/))*)?$', previousLineText: '(?=^(\\s*(/\\*\\*|\\*)).*)(?=(?!(\\s*\\*/)))', action: {indent: 'none', appendText: '* '}},
+		// After the closing */, which has a space too many
+		{beforeText: '^(\\t|[ ])*[ ]\\*/\\s*$', action: {indent: 'none', removeText: 1}},
+		{beforeText: '^\\s*(\\bcase\\s.+:|\\bdefault:)\\s*$', afterText: '^(?!\\s*(\\bcase\\b|\\bdefault\\b))', action: {indent: 'indent'}}
+	]
+};
+
+const hxmlConfiguration:object = {comments: {lineComment: '#'}};
+
+export const contributes:IExtensionManifest['contributes'] = {
+	languages: [
+		{id: 'haxe', extensions: ['.hx'], aliases: ['Haxe'], configuration: './haxe.configuration.json'},
+		{id: 'hxml', extensions: ['.hxml'], aliases: ['HXML'], configuration: './hxml.configuration.json'},
+		// For the code in completion and hover info
+		{id: 'haxe.type'},
+		{id: 'haxe.argument'}
+	],
+	grammars: [
+		{language: 'haxe', scopeName: 'source.hx', path: './haxe.tmLanguage.json'},
+		{language: 'hxml', scopeName: 'source.hxml', path: './hxml.tmLanguage.json'},
+		{language: 'haxe.type', scopeName: 'source.hx.type', path: './haxeType.tmLanguage.json'},
+		{language: 'haxe.argument', scopeName: 'source.hx.argument', path: './haxeArgument.tmLanguage.json'}
+	],
+	// From the Haxe extension for VS Code, see vshaxe-license.md
+	configuration: settings,
+	commands: [
+		{command: 'haxe.restartLanguageServer', title: 'Restart Language Server', category: 'Haxe'},
+		{command: 'haxe.showOutputChannel', title: 'Show Output Channel', category: 'Haxe'},
+		{command: 'haxe.runGlobalDiagnostics', title: 'Run Global Diagnostics Check', category: 'Haxe'},
+		{command: 'haxe.fixAll', title: 'Fix All', category: 'Haxe'}
+	]
+};
+
+export const files:Record<string, string> = {
+	'./haxe.tmLanguage.json': new URL(haxeGrammar, location.href).href,
+	'./hxml.tmLanguage.json': new URL(hxmlGrammar, location.href).href,
+	'./haxeType.tmLanguage.json': new URL(typeGrammar, location.href).href,
+	'./haxeArgument.tmLanguage.json': new URL(argumentGrammar, location.href).href,
+	'./haxe.configuration.json': toUrl(haxeConfiguration),
+	'./hxml.configuration.json': toUrl(hxmlConfiguration)
+};
+
+function toUrl(json:object):string
+{
+	return URL.createObjectURL(new Blob([JSON.stringify(json)], {type: 'application/json'}));
+}
