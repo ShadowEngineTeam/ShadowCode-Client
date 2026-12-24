@@ -101,6 +101,7 @@ export interface Events
 	'haxe.output':{ id:number; stream:'stdout' | 'stderr' };
 	'haxe.exit':{ id:number; code:number | null };
 	'window.closeAsked':null;
+	'game.trace':{ text:string };
 }
 
 export type ErrorCode =
