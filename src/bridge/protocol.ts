@@ -1,7 +1,7 @@
 /**
  * Has to match Bridge.PROTOCOL_VERSION in source/bridge/Bridge.hx
  */
-export const PROTOCOL_VERSION:number = 4;
+export const PROTOCOL_VERSION:number = 5;
 
 export type FileType = 'file' | 'directory';
 
@@ -11,8 +11,8 @@ export interface AppInfo
 	platform:string;
 	root:string;
 	userData:string;
-	hxml:string;
-	name:string | null;
+	haxeArguments:string[];
+	name:string;
 }
 
 export interface FileInfo
@@ -42,6 +42,18 @@ export interface RunResult
 	errors:string;
 }
 
+export interface BuildResult
+{
+	success:boolean;
+	seconds:number;
+	output:string;
+
+	/**
+	 * About assets that weren't copied
+	 */
+	messages:string[];
+}
+
 export interface WindowState
 {
 	customFrame:boolean;
@@ -65,6 +77,8 @@ export interface Requests
 	'haxe.start':{ params:{ id:number; args:string[] }; result:null };
 	'haxe.write':{ params:{ id:number }; result:null };
 	'haxe.stop':{ params:{ id:number }; result:null };
+	'project.build':{ params:void; result:BuildResult };
+	'project.restoreBackup':{ params:void; result:null };
 	'window.state':{ params:void; result:WindowState };
 	'window.minimize':{ params:void; result:null };
 	'window.toggleMaximize':{ params:void; result:null };

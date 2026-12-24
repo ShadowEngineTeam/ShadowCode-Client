@@ -2,6 +2,7 @@ export const defaultSettings:Record<string, unknown> = {
 	'workbench.colorTheme': 'Default Dark Modern',
 	'workbench.iconTheme': 'vs-seti',
 	'files.autoSave': 'off',
+	'files.exclude': {'**/.git': true, '**/.DS_Store': true, '**/Thumbs.db': true, '.shadowcode': true},
 	'window.menuBarVisibility': 'classic',
 	'window.title': '${rootName}${separator}${dirty}${activeEditorShort}'
 };

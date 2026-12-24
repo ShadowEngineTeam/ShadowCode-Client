@@ -2,6 +2,7 @@ import { ExtensionHostKind, registerExtension, type RegisterLocalProcessExtensio
 import type * as vscode from 'vscode';
 import { Bridge } from './bridge/bridge';
 import { type AppInfo, PROTOCOL_VERSION } from './bridge/protocol';
+import { registerBuild } from './haxe/build';
 import * as haxe from './haxe/language';
 import { fail, ignoreCancellations, watchStartup } from './startup/startupScreen';
 import { askBeforeClosing } from './window/closePrompt';
@@ -52,6 +53,7 @@ async function main():Promise<void>
 	const api:typeof vscode = await extension.getApi();
 	showConnectionStatus(api, bridge);
 	await extension.setAsDefaultApi();
+	registerBuild(api, bridge, app);
 
 	// Loaded after everything else, so the editor doesn't wait for it
 	const {startLanguageClient} = await import('./haxe/languageClient');

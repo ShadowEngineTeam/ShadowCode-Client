@@ -62,11 +62,18 @@ export const contributes:IExtensionManifest['contributes'] = {
 	// From the Haxe extension for VS Code, see vshaxe-license.md
 	configuration: settings,
 	commands: [
+		{command: 'shadowCode.build', title: 'Build Mod', category: 'Shadow Code', icon: '$(tools)'},
+		{command: 'shadowCode.restoreBackup', title: 'Restore Backup', category: 'Shadow Code'},
+		{command: 'shadowCode.showBuildOutput', title: 'Show Build Output', category: 'Shadow Code'},
 		{command: 'haxe.restartLanguageServer', title: 'Restart Language Server', category: 'Haxe'},
 		{command: 'haxe.showOutputChannel', title: 'Show Output Channel', category: 'Haxe'},
 		{command: 'haxe.runGlobalDiagnostics', title: 'Run Global Diagnostics Check', category: 'Haxe'},
 		{command: 'haxe.fixAll', title: 'Fix All', category: 'Haxe'}
-	]
+	],
+	keybindings: [{command: 'shadowCode.build', key: 'ctrl+shift+b', mac: 'cmd+shift+b'}],
+	menus: {
+		'editor/title': [{command: 'shadowCode.build', when: 'resourceLangId == haxe', group: 'navigation'}]
+	}
 };
 
 export const files:Record<string, string> = {

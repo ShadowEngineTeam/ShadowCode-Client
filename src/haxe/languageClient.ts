@@ -28,7 +28,7 @@ export async function startLanguageClient(api:typeof vscode, bridge:Bridge, app:
 			fileEvents: watcher
 		},
 		initializationOptions: {
-			displayArguments: [app.hxml],
+			displayArguments: app.haxeArguments,
 			// Sockets don't exist in a worker
 			displayServerConfig: {useSocket: false},
 			experimentalClientCapabilities: {
@@ -85,6 +85,18 @@ export async function startLanguageClient(api:typeof vscode, bridge:Bridge, app:
 		api.commands.executeCommand('workbench.action.problems.focus');
 	});
 	client.onRequest('haxe/listLibraries', () => listLibraries(bridge));
+
+	// The project works without one, so its arguments change when it's added or deleted
+	const hxmlWatcher:vscode.FileSystemWatcher = api.workspace.createFileSystemWatcher('**/build.hxml');
+	const updateArguments = async ():Promise<void> =>
+	{
+		const {haxeArguments}:AppInfo = await bridge.request('app.info');
+		if (client.isRunning())
+			await client.sendNotification('haxe/didChangeDisplayArguments', {arguments: haxeArguments});
+	};
+	hxmlWatcher.onDidCreate(updateArguments);
+	hxmlWatcher.onDidChange(updateArguments);
+	hxmlWatcher.onDidDelete(updateArguments);
 
 	api.window.onDidChangeActiveTextEditor((editor) =>
 	{
