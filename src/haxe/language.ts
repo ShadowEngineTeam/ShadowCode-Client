@@ -43,6 +43,32 @@ const haxeConfiguration:object = {
 	]
 };
 
+const haxeCall:string = '\\b(runHaxeCode)\\s*(\\(?)\\s*';
+const haxeCallCaptures:object = {1: {name: 'support.function.any-method.lua'}, 2: {name: 'punctuation.definition.parameters.begin.lua'}, 3: {name: 'string.quoted.lua'}};
+const haxeCode:object = {name: 'meta.embedded.block.hscript', patterns: [{include: 'source.hscript'}]};
+
+/**
+ * Colors what runHaxeCode gets in Lua. Mistakes in it can't change the colors of the Lua after it.
+ */
+const luaGrammar:object = {
+	scopeName: 'source.lua.hscript',
+	injectionSelector: 'L:source.lua -comment -string -meta.embedded',
+	patterns: [
+		{match: `${haxeCall}(\\[(=*)\\[)(.*?)(\\]\\4\\])`, captures: {...haxeCallCaptures, 5: haxeCode, 6: {name: 'string.quoted.lua'}}},
+		{match: `${haxeCall}(")((?:[^"\\\\]|\\\\.)*)(")`, captures: {...haxeCallCaptures, 4: haxeCode, 5: {name: 'string.quoted.lua'}}},
+		{match: `${haxeCall}(')((?:[^'\\\\]|\\\\.)*)(')`, captures: {...haxeCallCaptures, 4: haxeCode, 5: {name: 'string.quoted.lua'}}},
+		{
+			begin: `${haxeCall}(\\[(=*)\\[)`,
+			beginCaptures: haxeCallCaptures,
+			while: '^(?!.*\\]\\4\\])',
+			contentName: 'meta.embedded.block.hscript',
+			patterns: [{include: 'source.hscript'}]
+		},
+		// The last line, with only the end of it
+		{match: '^\\s*(\\]=*\\])(?=\\s*[),])', captures: {1: {name: 'string.quoted.lua'}}}
+	]
+};
+
 const hxmlConfiguration:object = {comments: {lineComment: '#'}};
 
 export const contributes:IExtensionManifest['contributes'] = {
@@ -59,6 +85,12 @@ export const contributes:IExtensionManifest['contributes'] = {
 	grammars: [
 		{language: 'haxe', scopeName: 'source.hx', path: './haxe.tmLanguage.json'},
 		{language: 'hscript', scopeName: 'source.hscript', path: './hscript.tmLanguage.json'},
+		{
+			scopeName: 'source.lua.hscript',
+			path: './luaHScript.tmLanguage.json',
+			injectTo: ['source.lua'],
+			embeddedLanguages: {'meta.embedded.block.hscript': 'hscript'}
+		},
 		{language: 'hxml', scopeName: 'source.hxml', path: './hxml.tmLanguage.json'},
 		{language: 'haxe.type', scopeName: 'source.hx.type', path: './haxeType.tmLanguage.json'},
 		{language: 'haxe.argument', scopeName: 'source.hx.argument', path: './haxeArgument.tmLanguage.json'}
@@ -89,6 +121,7 @@ export const files:Record<string, string> = {
 		scopeName: 'source.hscript',
 		patterns: [{include: 'source.hx#import'}, {include: 'source.hx#using'}, {include: 'source.hx#block'}, {include: 'source.hx#block-contents'}]
 	}),
+	'./luaHScript.tmLanguage.json': toUrl(luaGrammar),
 	'./hxml.tmLanguage.json': new URL(hxmlGrammar, location.href).href,
 	'./haxeType.tmLanguage.json': new URL(typeGrammar, location.href).href,
 	'./haxeArgument.tmLanguage.json': new URL(argumentGrammar, location.href).href,

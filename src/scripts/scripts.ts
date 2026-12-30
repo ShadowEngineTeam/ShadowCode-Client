@@ -2,6 +2,7 @@ import type * as vscode from 'vscode';
 import type { Bridge } from '../bridge/bridge';
 import type { AppInfo } from '../bridge/protocol';
 import { registerChecks } from './checks';
+import { endsInHaxe, findAllHaxe } from './embeddedHaxe';
 import { isScript } from './scriptFiles';
 import { type ScriptCallback, type ScriptLanguage, type ScriptName, type ScriptNames, findCall, findOwn } from './scriptNames';
 
@@ -43,8 +44,13 @@ export async function registerScripts(api:typeof vscode, bridge:Bridge, app:AppI
 	const names:ScriptNames = await loadNames(bridge, app);
 	const {lua, hscript, callbacks, members}:ScriptNames = names;
 	registerChecks(api, bridge, names, new Set([...lua, ...LUA_NAMES].map(({name}) => name)));
-	registerLanguage(api, 'lua', [...lua, ...LUA_NAMES], callbacks, {});
-	registerLanguage(api, 'hscript', hscript, callbacks, members ?? {});
+	const forLua:Providers = createProviders(api, 'lua', [...lua, ...LUA_NAMES], callbacks, {});
+	const forHScript:Providers = createProviders(api, 'hscript', hscript, callbacks, members ?? {});
+	const isInHaxe = (document:vscode.TextDocument, position:vscode.Position):boolean =>
+		document.languageId === 'lua' && endsInHaxe(document.getText(new api.Range(new api.Position(0, 0), position)));
+
+	registerProviders(api, 'hscript', () => forHScript);
+	registerProviders(api, 'lua', (document, position) => isInHaxe(document, position) ? forHScript : forLua);
 }
 
 async function loadNames(bridge:Bridge, app:AppInfo):Promise<ScriptNames>
@@ -60,12 +66,28 @@ async function loadNames(bridge:Bridge, app:AppInfo):Promise<ScriptNames>
 	}
 }
 
-function registerLanguage(api:typeof vscode, language:ScriptLanguage, names:ScriptName[], callbacks:ScriptCallback[], members:Record<string, ScriptName[]>):void
+interface Providers
+{
+	complete(document:vscode.TextDocument, position:vscode.Position):vscode.CompletionItem[];
+	hover(document:vscode.TextDocument, position:vscode.Position):vscode.Hover | null;
+	help(document:vscode.TextDocument, position:vscode.Position):vscode.SignatureHelp | null;
+}
+
+function registerProviders(api:typeof vscode, language:ScriptLanguage, choose:(document:vscode.TextDocument, position:vscode.Position)=>Providers):void
+{
+	api.languages.registerCompletionItemProvider(language, {provideCompletionItems: (document, position) => choose(document, position).complete(document, position)}, '.');
+	api.languages.registerHoverProvider(language, {provideHover: (document, position) => choose(document, position).hover(document, position)});
+	api.languages.registerSignatureHelpProvider(language, {provideSignatureHelp: (document, position) => choose(document, position).help(document, position)}, '(', ',');
+}
+
+function createProviders(api:typeof vscode, language:ScriptLanguage, names:ScriptName[], callbacks:ScriptCallback[], members:Record<string, ScriptName[]>):Providers
 {
 	const known:Map<string, ScriptName> = new Map(names.map((entry) => [entry.name, entry]));
 	const calls:ScriptName[] = callbacks.filter((callback) => callback[language] !== undefined).map((callback) => ({name: callback.name, args: callback[language]}));
+	const getOwn = (document:vscode.TextDocument):ScriptName[] =>
+		findOwn(language === 'hscript' && document.languageId === 'lua' ? findAllHaxe(document.getText()) : document.getText(), language);
 	const find = (document:vscode.TextDocument, name:string):ScriptName | undefined =>
-		findOwn(document.getText(), language).find((entry) => entry.name === name) ?? known.get(name) ?? calls.find((entry) => entry.name === name);
+		getOwn(document).find((entry) => entry.name === name) ?? known.get(name) ?? calls.find((entry) => entry.name === name);
 
 	function createItem(entry:ScriptName, kind:vscode.CompletionItemKind, order:number):vscode.CompletionItem
 	{
@@ -96,8 +118,8 @@ function registerLanguage(api:typeof vscode, language:ScriptLanguage, names:Scri
 		return item;
 	}
 
-	api.languages.registerCompletionItemProvider(language, {
-		provideCompletionItems(document, position)
+	return {
+		complete(document, position)
 		{
 			const before:string = document.lineAt(position).text.slice(0, position.character);
 			const owner:string | undefined = /(?<![\w.])(?:(PlayState\.instance|FlxG\.state)|(\w+))\.\w*$/.exec(before)?.slice(1).map((name, index) => name && (index === 0 ? 'game' : name)).find((name) => name);
@@ -113,7 +135,7 @@ function registerLanguage(api:typeof vscode, language:ScriptLanguage, names:Scri
 				return calls.map((entry) => createCallback(entry, true));
 
 			const {CompletionItemKind: Kind} = api;
-			const own:ScriptName[] = findOwn(document.getText(), language);
+			const own:ScriptName[] = getOwn(document);
 			const ownNames:Set<string> = new Set(own.map(({name}) => name));
 			const getKind = ({name, args}:ScriptName):vscode.CompletionItemKind => args !== undefined ? Kind.Function : /^[A-Z][a-z]\w*$/.test(name) && !name.startsWith('Function_') ? Kind.Class : Kind.Variable;
 
@@ -123,11 +145,8 @@ function registerLanguage(api:typeof vscode, language:ScriptLanguage, names:Scri
 				...KEYWORDS[language].map((name) => createItem({name}, Kind.Keyword, 2)),
 				...(/^\w*$/.test(before) ? calls.filter(({name}) => !ownNames.has(name)).map((entry) => createCallback(entry, false)) : [])
 			];
-		}
-	}, '.');
-
-	api.languages.registerHoverProvider(language, {
-		provideHover(document, position)
+		},
+		hover(document, position)
 		{
 			const range:vscode.Range | undefined = document.getWordRangeAtPosition(position);
 			const entry:ScriptName | undefined = range && find(document, document.getText(range));
@@ -141,11 +160,8 @@ function registerLanguage(api:typeof vscode, language:ScriptLanguage, names:Scri
 				text.appendMarkdown('\n\nCalled by Shadow Engine.');
 
 			return new api.Hover(text, range);
-		}
-	});
-
-	api.languages.registerSignatureHelpProvider(language, {
-		provideSignatureHelp(document, position)
+		},
+		help(document, position)
 		{
 			const call:{ name:string; argument:number } | null = findCall(document.getText(new api.Range(new api.Position(Math.max(0, position.line - MAX_CALL_LINES), 0), position)));
 			const entry:ScriptName | undefined = call === null ? undefined : find(document, call.name);
@@ -161,5 +177,5 @@ function registerLanguage(api:typeof vscode, language:ScriptLanguage, names:Scri
 
 			return help;
 		}
-	}, '(', ',');
+	};
 }

@@ -1,7 +1,8 @@
 import type * as vscode from 'vscode';
 import type { Bridge } from '../bridge/bridge';
 import type { HScriptCheck } from '../bridge/protocol';
-import { type ScriptNames, findSimilar } from './scriptNames';
+import { type EmbeddedHaxe, findAllHaxe, readHaxe } from './embeddedHaxe';
+import { type ScriptNames, findOwn, findSimilar } from './scriptNames';
 
 /**
  * Waits for a break in the typing.
@@ -36,9 +37,10 @@ export interface LuaMessage
 	text:string;
 	/**
 	 * An error, or a global that the file doesn't have: one that is called, read or only written. Its text is the name then.
+	 * `H` is a text with HScript, and the names that Lua gives it.
 	 * `T` is a text that something is called with, which is a mistake when that's no function.
 	 */
-	kind:'E' | 'C' | 'R' | 'W' | 'T';
+	kind:'E' | 'C' | 'R' | 'W' | 'T' | 'H';
 }
 
 /**
@@ -46,7 +48,7 @@ export interface LuaMessage
  */
 export function readLuaMessages(output:string):LuaMessage[]
 {
-	return [...output.matchAll(/^([ECRWT]) (\d+) (\d+) (\d+) (\d+) (.*)$/gm)].map(([, kind, line, column, endLine, endColumn, text]) => ({
+	return [...output.matchAll(/^([ECRWTH]) (\d+) (\d+) (\d+) (\d+) (.*)$/gm)].map(([, kind, line, column, endLine, endColumn, text]) => ({
 		start: [Number(line), Number(column)],
 		end: [Number(endLine), Number(endColumn)],
 		text: text!,
@@ -84,14 +86,41 @@ function getWords(code:string):Set<string>
 	return new Set(code.match(/[A-Za-z_]\w*/g));
 }
 
-export function findLuaProblems(code:string, output:string, names:ScriptNames, known:Set<string>):Problem[]
+function createOffsets(code:string):(position:[number, number])=>number
 {
 	const starts:number[] = [0];
 	for (let i:number = code.indexOf('\n'); i >= 0; i = code.indexOf('\n', i + 1))
 		starts.push(i + 1);
-	const toOffset = ([line, column]:[number, number]):number =>
-		line >= starts.length ? code.length : starts[line]! + toCharacter(code.slice(starts[line], starts[line + 1]), column);
 
+	return ([line, column]) => line >= starts.length ? code.length : starts[line]! + toCharacter(code.slice(starts[line], starts[line + 1]), column);
+}
+
+/**
+ * Mistakes in what runHaxeCode gets. All of it runs in the same script, so one can use what another one has.
+ */
+export async function findEmbeddedProblems(code:string, output:string, names:ScriptNames, check:(haxe:string)=>Promise<HScriptCheck>):Promise<Problem[]>
+{
+	const toOffset:(position:[number, number])=>number = createOffsets(code);
+	const messages:LuaMessage[] = readLuaMessages(output).filter(({kind}) => kind === 'H');
+	const all:string = findAllHaxe(code);
+	const shared:string[] = [...findOwn(all, 'hscript').map(({name}) => name), ...messages.flatMap(({text}) => text.split(' ')), ...Array.from(all.matchAll(/\b(\w+)\s*=(?!=)/g), (match) => match[1]!)];
+
+	const found:Problem[][] = await Promise.all(messages.map(async ({start, end}) =>
+	{
+		const from:number = toOffset(start);
+		const haxe:EmbeddedHaxe = readHaxe(code.slice(from, toOffset(end)), from);
+		const problems:Problem[] = findHScriptProblems(haxe.code, await check(haxe.code), names, {shared, file: code});
+		const toFile = (offset:number):number => haxe.offsets[Math.min(offset, haxe.offsets.length - 1)]!;
+
+		return problems.map((problem) => ({...problem, start: toFile(problem.start), end: toFile(problem.end)}));
+	}));
+
+	return found.flat();
+}
+
+export function findLuaProblems(code:string, output:string, names:ScriptNames, known:Set<string>):Problem[]
+{
+	const toOffset:(position:[number, number])=>number = createOffsets(code);
 	const messages:LuaMessage[] = readLuaMessages(output);
 	const errors:LuaMessage[] = messages.filter(({kind}) => kind === 'E');
 	if (errors.length > 0)
@@ -108,7 +137,7 @@ export function findLuaProblems(code:string, output:string, names:ScriptNames, k
 
 	const all:Set<string> = new Set([...known, ...LUA_GLOBALS]);
 	const texts:LuaMessage[] = messages.filter(({kind, text}) => kind === 'T' && !(known.has(text) && names.lua.concat(names.hscript).every(({name, args}) => name !== text || args !== undefined)));
-	const missing:LuaMessage[] = messages.filter(({text, kind}) => kind !== 'T' && !all.has(text) && !isQuoted(code, text));
+	const missing:LuaMessage[] = messages.filter(({text, kind}) => kind !== 'T' && kind !== 'H' && !all.has(text) && !isQuoted(code, text));
 	const words:Set<string> = getWords(code);
 	missing.forEach(({text}) => words.delete(text));
 	const candidates:Set<string> = new Set([...words, ...all]);
@@ -154,7 +183,10 @@ function isQuoted(code:string, name:string):boolean
 	return code.includes(`'${name}'`) || code.includes(`"${name}"`);
 }
 
-export function findHScriptProblems(code:string, {error, names: used}:HScriptCheck, {hscript, members}:ScriptNames):Problem[]
+/**
+ * @param lua The file it's in, and what the rest of it has.
+ */
+export function findHScriptProblems(code:string, {error, names: used}:HScriptCheck, {hscript, members}:ScriptNames, lua?:{ shared:string[]; file:string }):Problem[]
 {
 	if (error)
 		return [{...error, isError: true}];
@@ -163,12 +195,12 @@ export function findHScriptProblems(code:string, {error, names: used}:HScriptChe
 
 	const game:string[] = (members.game ?? []).map(({name}) => name);
 	// The state's own things work without `game`
-	const all:Set<string> = new Set([...HSCRIPT_NAMES, ...hscript.map(({name}) => name), ...game]);
+	const all:Set<string> = new Set([...HSCRIPT_NAMES, ...hscript.map(({name}) => name), ...game, ...lua?.shared ?? []]);
 	const missing:HScriptCheck['names'] = used.filter(({name, owner}) =>
 	{
 		const known:{ name:string }[] | undefined = owner === undefined ? undefined : members[owner];
 
-		return !isQuoted(code, name) && (owner === undefined ? !all.has(name) : known !== undefined && !known.some((member) => member.name === name));
+		return !isQuoted(lua?.file ?? code, name) && (owner === undefined ? !all.has(name) : known !== undefined && !known.some((member) => member.name === name));
 	});
 	const words:Set<string> = getWords(code);
 	missing.forEach(({name}) => words.delete(name));
@@ -200,12 +232,17 @@ export function registerChecks(api:typeof vscode, bridge:Bridge, names:ScriptNam
 		const {version}:vscode.TextDocument = document;
 		// Positions count the line ends of the file too
 		const code:string = document.getText();
-		const body:Uint8Array = new TextEncoder().encode(code);
+		const checkHScript = (haxe:string):Promise<HScriptCheck> => bridge.request('scripts.checkHScript', {}, new TextEncoder().encode(haxe));
 		try
 		{
-			const found:Problem[] = document.languageId === 'lua'
-				? findLuaProblems(code, await bridge.request('scripts.checkLua', {}, body), names, luaNames)
-				: findHScriptProblems(code, await bridge.request('scripts.checkHScript', {}, body), names);
+			let found:Problem[];
+			if (document.languageId === 'lua')
+			{
+				const output:string = await bridge.request('scripts.checkLua', {}, new TextEncoder().encode(code));
+				found = [...findLuaProblems(code, output, names, luaNames), ...await findEmbeddedProblems(code, output, names, checkHScript)];
+			}
+			else
+				found = findHScriptProblems(code, await checkHScript(code), names);
 			if (!document.isClosed && document.version === version)
 				problems.set(document.uri, found.map(({start, end, message, isError}) => new api.Diagnostic(
 					new api.Range(document.positionAt(start), document.positionAt(end)),

@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { type Problem, findHScriptProblems, findLuaProblems, readLuaMessages, toCharacter } from './checks';
+import { type Problem, findEmbeddedProblems, findHScriptProblems, findLuaProblems, readLuaMessages, toCharacter } from './checks';
+import { endsInHaxe, findAllHaxe, readHaxe } from './embeddedHaxe';
 import { isScript } from './scriptFiles';
 import { type ScriptNames, findCall, findOwn, findSimilar } from './scriptNames';
 
@@ -67,4 +68,19 @@ test('missing names', () =>
 
 	const wrong:Problem[] = findHScriptProblems('return Function_Halt;', {names: [{name: 'Function_Halt', start: 7, end: 20, kind: 'read'}]}, names);
 	expect(wrong).toEqual([{start: 7, end: 20, message: '"Function_Halt" doesn\'t exist, there is only Function_Stop', isError: true}]);
+});
+
+test('HScript in Lua', async () =>
+{
+	expect(readHaxe('[=[a]=]', 5)).toEqual({code: 'a', offsets: [8, 9]});
+	expect(readHaxe("'a\\'b'", 0)).toEqual({code: "a'b", offsets: [1, 2, 4, 5]});
+	expect(findAllHaxe('runHaxeCode([[var a;]]) runHaxeCode("var b;")')).toBe('var a;\nvar b;');
+	expect(endsInHaxe('runHaxeCode([[\nvar a')).toBe(true);
+	expect(endsInHaxe("runHaxeCode('game.")).toBe(true);
+	expect(endsInHaxe('runHaxeCode([[a]])\nmake')).toBe(false);
+	expect(endsInHaxe('runHaxeCode("a", make')).toBe(false);
+
+	const lua:string = "runHaxeCode('game.boyfrend')";
+	const found:Problem[] = await findEmbeddedProblems(lua, 'H 0 12 0 27 \n', names, async () => ({names: [{name: 'boyfrend', start: 0, end: 13, kind: 'member', owner: 'game'}]}));
+	expect(show(found, lua)).toEqual(['error boyfrend']);
 });
