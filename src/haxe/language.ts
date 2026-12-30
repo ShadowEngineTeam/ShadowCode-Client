@@ -48,6 +48,9 @@ const hxmlConfiguration:object = {comments: {lineComment: '#'}};
 export const contributes:IExtensionManifest['contributes'] = {
 	languages: [
 		{id: 'haxe', extensions: ['.hx'], aliases: ['Haxe'], configuration: './haxe.configuration.json'},
+		{id: 'hscript', extensions: ['.hscript', '.hxs', '.hxc'], aliases: ['HScript'], configuration: './haxe.configuration.json'},
+		// The extension of VS Code only knows .lua
+		{id: 'lua', extensions: ['.luau']},
 		{id: 'hxml', extensions: ['.hxml'], aliases: ['HXML'], configuration: './hxml.configuration.json'},
 		// For the code in completion and hover info
 		{id: 'haxe.type'},
@@ -55,6 +58,7 @@ export const contributes:IExtensionManifest['contributes'] = {
 	],
 	grammars: [
 		{language: 'haxe', scopeName: 'source.hx', path: './haxe.tmLanguage.json'},
+		{language: 'hscript', scopeName: 'source.hscript', path: './hscript.tmLanguage.json'},
 		{language: 'hxml', scopeName: 'source.hxml', path: './hxml.tmLanguage.json'},
 		{language: 'haxe.type', scopeName: 'source.hx.type', path: './haxeType.tmLanguage.json'},
 		{language: 'haxe.argument', scopeName: 'source.hx.argument', path: './haxeArgument.tmLanguage.json'}
@@ -80,6 +84,11 @@ export const contributes:IExtensionManifest['contributes'] = {
 
 export const files:Record<string, string> = {
 	'./haxe.tmLanguage.json': new URL(haxeGrammar, location.href).href,
+	// Code without a class around it
+	'./hscript.tmLanguage.json': toUrl({
+		scopeName: 'source.hscript',
+		patterns: [{include: 'source.hx#import'}, {include: 'source.hx#using'}, {include: 'source.hx#block'}, {include: 'source.hx#block-contents'}]
+	}),
 	'./hxml.tmLanguage.json': new URL(hxmlGrammar, location.href).href,
 	'./haxeType.tmLanguage.json': new URL(typeGrammar, location.href).href,
 	'./haxeArgument.tmLanguage.json': new URL(argumentGrammar, location.href).href,

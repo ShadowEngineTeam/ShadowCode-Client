@@ -1,10 +1,12 @@
 import type * as vscode from 'vscode';
+import type { AppInfo } from '../bridge/protocol';
+import { isScript } from '../scripts/scriptFiles';
 import type { LanguageClient } from 'vscode-languageclient/browser';
 
 /**
  * Starts new Haxe files with their package.
  */
-export function insertPackages(api:typeof vscode, client:LanguageClient, watcher:vscode.FileSystemWatcher):void
+export function insertPackages(api:typeof vscode, client:LanguageClient, app:AppInfo, watcher:vscode.FileSystemWatcher):void
 {
 	let created:string | null = null;
 
@@ -15,7 +17,7 @@ export function insertPackages(api:typeof vscode, client:LanguageClient, watcher
 
 		created = null;
 		// Copied files already have something in them
-		if (editor.document.getText() || !client.isRunning())
+		if (editor.document.getText() || !client.isRunning() || isScript(app.root, editor.document))
 			return;
 
 		const {pack}:{ pack:string } = await client.sendRequest('haxe/determinePackage', {fsPath: editor.document.uri.fsPath});

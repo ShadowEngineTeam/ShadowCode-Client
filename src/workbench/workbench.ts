@@ -1,6 +1,7 @@
 import { initialize } from '@codingame/monaco-vscode-api';
 import { registerCustomProvider } from '@codingame/monaco-vscode-files-service-override';
 import '@codingame/monaco-vscode-json-default-extension';
+import '@codingame/monaco-vscode-lua-default-extension';
 import '@codingame/monaco-vscode-theme-defaults-default-extension';
 import '@codingame/monaco-vscode-theme-seti-default-extension';
 import 'vscode/localExtensionHost';

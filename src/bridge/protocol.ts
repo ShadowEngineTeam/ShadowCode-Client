@@ -1,7 +1,7 @@
 /**
  * Has to match Bridge.PROTOCOL_VERSION in source/bridge/Bridge.hx
  */
-export const PROTOCOL_VERSION:number = 7;
+export const PROTOCOL_VERSION:number = 8;
 
 /**
  * Of Shadow Code, the default of android/app/build.gradle has to match
@@ -22,6 +22,10 @@ export interface AppInfo
 	 * The version of the Haxe that built the app, on phones mods are built with the same.
 	 */
 	haxe:string;
+	/**
+	 * The file with what Lua and HScript can use, it can be missing.
+	 */
+	scripts:string | null;
 	/**
 	 * Phones can start without one, `root` is an empty folder then.
 	 */

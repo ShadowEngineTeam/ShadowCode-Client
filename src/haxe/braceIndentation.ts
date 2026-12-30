@@ -9,7 +9,7 @@ export function moveBracesBack(api:typeof vscode):void
 	{
 		const editor:vscode.TextEditor | undefined = api.window.activeTextEditor;
 		const change:vscode.TextDocumentContentChangeEvent | undefined = contentChanges[0];
-		if (reason !== undefined || contentChanges.length !== 1 || !change || document.languageId !== 'haxe' || editor?.document !== document)
+		if (reason !== undefined || contentChanges.length !== 1 || !change || !['haxe', 'hscript'].includes(document.languageId) || editor?.document !== document)
 			return;
 
 		const {line}:vscode.Position = change.range.start;

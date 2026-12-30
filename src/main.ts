@@ -3,6 +3,7 @@ import type * as vscode from 'vscode';
 import { Bridge } from './bridge/bridge';
 import { type AppInfo, PROTOCOL_VERSION, VERSION } from './bridge/protocol';
 import { registerBuild } from './haxe/build';
+import { registerScripts } from './scripts/scripts';
 import { registerGameOutput } from './haxe/gameOutput';
 import * as haxe from './haxe/language';
 import { isPhone } from './mobile/app';
@@ -61,6 +62,7 @@ async function main():Promise<void>
 	showConnectionStatus(api, bridge);
 	await extension.setAsDefaultApi();
 	registerBuild(api, bridge, app);
+	registerScripts(api, bridge, app);
 	if (isPhone)
 	{
 		(await import('./mobile/phoneLayout')).followProject(api);

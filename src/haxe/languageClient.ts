@@ -2,6 +2,7 @@ import type * as vscode from 'vscode';
 import { LanguageClient, RevealOutputChannelOn, State } from 'vscode-languageclient/browser';
 import type { Bridge } from '../bridge/bridge';
 import type { AppInfo, DirectoryEntry, RunResult } from '../bridge/protocol';
+import { isScript } from '../scripts/scriptFiles';
 import { moveBracesBack } from './braceIndentation';
 import { insertPackages } from './packageInserter';
 import { registerQuickFixes } from './quickFixes';
@@ -27,6 +28,8 @@ export async function startLanguageClient(api:typeof vscode, bridge:Bridge, app:
 			configurationSection: 'haxe',
 			fileEvents: watcher
 		},
+		// They change to HScript right after they are opened
+		middleware: {didOpen: (document, next) => isScript(app.root, document) ? Promise.resolve() : next(document)},
 		initializationOptions: {
 			displayArguments: app.haxeArguments,
 			// Sockets don't exist in a worker
@@ -107,7 +110,7 @@ export async function startLanguageClient(api:typeof vscode, bridge:Bridge, app:
 	api.commands.registerCommand('haxe.showOutputChannel', () => output.show(true));
 	api.commands.registerCommand('haxe.runGlobalDiagnostics', () => client.sendNotification('haxe/runGlobalDiagnostics'));
 	registerQuickFixes(api, client);
-	insertPackages(api, client, watcher);
+	insertPackages(api, client, app, watcher);
 	moveBracesBack(api);
 
 	await client.start();
