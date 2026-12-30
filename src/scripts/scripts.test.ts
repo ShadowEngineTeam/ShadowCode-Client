@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { readLuaMessages, toCharacter } from './checks';
 import { isScript } from './scriptFiles';
 import { findCall, findOwn } from './scriptNames';
 
@@ -27,4 +28,13 @@ test('the call around the cursor', () =>
 	expect(findCall('function onCreate(')).toBe(null);
 	expect(findCall('a.b(')).toBe(null);
 	expect(findCall('makeLuaText("a")')).toBe(null);
+});
+
+test('Lua messages', () =>
+{
+	expect(readLuaMessages("E 2 1 2 4 Expected 'end'\nC 0 0 0 3 foo\n")).toEqual([
+		{start: [2, 1], end: [2, 4], text: "Expected 'end'", isUnknownCall: false},
+		{start: [0, 0], end: [0, 3], text: 'foo', isUnknownCall: true}
+	]);
+	expect(toCharacter('é = 1', 3)).toBe(2);
 });

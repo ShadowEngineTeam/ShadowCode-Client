@@ -1,6 +1,7 @@
 import type * as vscode from 'vscode';
 import type { Bridge } from '../bridge/bridge';
 import type { AppInfo } from '../bridge/protocol';
+import { registerChecks } from './checks';
 import { isScript } from './scriptFiles';
 import { type ScriptCallback, type ScriptLanguage, type ScriptName, type ScriptNames, findCall, findOwn } from './scriptNames';
 
@@ -40,6 +41,7 @@ export async function registerScripts(api:typeof vscode, bridge:Bridge, app:AppI
 	api.workspace.textDocuments.forEach(fixLanguage);
 
 	const {lua, hscript, callbacks}:ScriptNames = await loadNames(bridge, app);
+	registerChecks(api, bridge, new Set([...lua, ...LUA_NAMES].map(({name}) => name)), lua.length > 0);
 	registerLanguage(api, 'lua', [...lua, ...LUA_NAMES], callbacks);
 	registerLanguage(api, 'hscript', hscript, callbacks);
 }

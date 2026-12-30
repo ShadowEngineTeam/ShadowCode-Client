@@ -106,6 +106,8 @@ export interface Requests
 	'haxe.write':{ params:{ id:number }; result:null };
 	'haxe.stop':{ params:{ id:number }; result:null };
 	'project.open':{ params:{ folder:string; mod:string | null }; result:null };
+	'scripts.checkLua':{ params:Record<string, never>; result:string };
+	'scripts.checkHScript':{ params:Record<string, never>; result:{ start:number; end:number; message:string } | null };
 	'project.build':{ params:void; result:BuildResult };
 	'project.restoreBackup':{ params:void; result:null };
 	'window.state':{ params:void; result:WindowState };
