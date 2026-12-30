@@ -67,6 +67,13 @@ export function toCharacter(line:string, bytes:number):number
 function createProblem(name:string, start:number, end:number, others:Iterable<string>, what:string):Problem
 {
 	const similar:string | null = findSimilar(name, others);
+	if (!similar && name.startsWith('Function_'))
+	{
+		// Only the engine has these
+		const real:string[] = [...others].filter((other) => other.startsWith('Function_'));
+
+		return {start, end, message: `"${name}" doesn't exist, there is only ${real.join(', ')}`, isError: true};
+	}
 
 	return {start, end, message: similar ? `"${name}" doesn't exist, did you mean "${similar}"?` : what, isError: similar !== null};
 }

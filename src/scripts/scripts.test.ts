@@ -39,7 +39,7 @@ test('Lua messages', () =>
 	expect(toCharacter('é = 1', 3)).toBe(2);
 });
 
-const names:ScriptNames = {lua: [{name: 'makeLuaText', args: ''}], hscript: [{name: 'game'}], callbacks: [], members: {game: [{name: 'boyfriend'}]}};
+const names:ScriptNames = {lua: [{name: 'makeLuaText', args: ''}], hscript: [{name: 'game'}, {name: 'Function_Stop'}], callbacks: [], members: {game: [{name: 'boyfriend'}]}};
 const show = (problems:Problem[], code:string):string[] => problems.map(({start, end, isError}) => `${isError ? 'error' : 'warning'} ${code.slice(start, end)}`);
 
 test('names that look like another one', () =>
@@ -61,4 +61,7 @@ test('missing names', () =>
 		{name: 'introTmer', start: 20, end: 29, kind: 'written'},
 		{name: 'boyfrend', start: 32, end: 45, kind: 'member', owner: 'game'}
 	]}, names), hscript)).toEqual(['error introTmer', 'error boyfrend']);
+
+	const wrong:Problem[] = findHScriptProblems('return Function_Halt;', {names: [{name: 'Function_Halt', start: 7, end: 20, kind: 'read'}]}, names);
+	expect(wrong).toEqual([{start: 7, end: 20, message: '"Function_Halt" doesn\'t exist, there is only Function_Stop', isError: true}]);
 });
