@@ -3,6 +3,7 @@ import type { Bridge } from '../bridge/bridge';
 import type { AppInfo } from '../bridge/protocol';
 import { toFileUri } from '../files/paths';
 import { showAbout } from './about';
+import { isDocument } from './documents';
 import { showExtensions } from './extensionsPage';
 import { type RecentFolder, rememberRecent } from './recent';
 
@@ -24,7 +25,7 @@ export function registerProjects(api:typeof vscode, bridge:Bridge, app:AppInfo):
 			if (!await api.workspace.saveAll())
 				return;
 
-			await bridge.request('project.open', {folder, mod: mod || null});
+			await bridge.request('project.open', {folder: isDocument(folder) ? '' : folder, mod: mod || null});
 			window.shadowCodeApp?.remember(folder, mod);
 			await rememberRecent(bridge, app, {folder, mod});
 			location.reload();

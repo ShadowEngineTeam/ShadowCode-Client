@@ -15,6 +15,7 @@ import { createButton, createElement as create } from './elements';
 import { registerKeys } from './keys';
 import { closePage } from './page';
 import { type RecentFolder, getRecent } from './recent';
+import { isDocument } from './documents';
 import { getEditor } from './selection';
 import { registerTouch } from './touch';
 
@@ -54,7 +55,7 @@ export async function createPhoneLayout(app:AppInfo, bridge:Bridge):Promise<void
 	const run = (command:string, ...args:unknown[]):void => void commands.executeCommand(command, ...args);
 
 	const name:string = app.hasFolder ? app.name : 'Shadow Code';
-	const layout:HTMLElement = create(document.getElementById('workbench')!, 'div', app.hasFolder ? 'phone-layout' : 'phone-layout phone-no-folder');
+	const layout:HTMLElement = create(document.getElementById('workbench')!, 'div', `phone-layout${app.hasFolder ? '' : ' phone-no-folder'}${app.isDocuments ? ' phone-documents' : ''}`);
 	const header:HTMLElement = create(layout, 'header', 'phone-header');
 	createButton(header, 'menu', 'Files', openFiles);
 	const title:HTMLElement = create(header, 'div', 'phone-title');
@@ -239,7 +240,7 @@ function createWelcome(parent:HTMLElement, run:(command:string, ...args:unknown[
 	if (recent.length > 0)
 		create(welcome, 'h2', '', 'Recent');
 	for (const entry of recent)
-		add('folder', entry.folder.slice(entry.folder.lastIndexOf('/') + 1), entry.folder, 'shadowCode.openFolder', entry);
+		add('folder', entry.folder.slice(entry.folder.lastIndexOf('/') + 1), isDocument(entry.folder) ? 'From another app' : entry.folder, 'shadowCode.openFolder', entry);
 
 	return welcome;
 }

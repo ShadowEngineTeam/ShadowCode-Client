@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
-import { readLuaMessages, toCharacter } from './checks';
+import { type Problem, findHScriptProblems, findLuaProblems, readLuaMessages, toCharacter } from './checks';
 import { isScript } from './scriptFiles';
-import { findCall, findOwn } from './scriptNames';
+import { type ScriptNames, findCall, findOwn, findSimilar } from './scriptNames';
 
 const check = (fileName:string, code:string, languageId:string = 'haxe'):boolean => isScript('/mod', {fileName, languageId, getText: () => code});
 
@@ -33,8 +33,32 @@ test('the call around the cursor', () =>
 test('Lua messages', () =>
 {
 	expect(readLuaMessages("E 2 1 2 4 Expected 'end'\nC 0 0 0 3 foo\n")).toEqual([
-		{start: [2, 1], end: [2, 4], text: "Expected 'end'", isUnknownCall: false},
-		{start: [0, 0], end: [0, 3], text: 'foo', isUnknownCall: true}
+		{start: [2, 1], end: [2, 4], text: "Expected 'end'", kind: 'E'},
+		{start: [0, 0], end: [0, 3], text: 'foo', kind: 'C'}
 	]);
 	expect(toCharacter('é = 1', 3)).toBe(2);
+});
+
+const names:ScriptNames = {lua: [{name: 'makeLuaText', args: ''}], hscript: [{name: 'game'}], callbacks: [], members: {game: [{name: 'boyfriend'}]}};
+const show = (problems:Problem[], code:string):string[] => problems.map(({start, end, isError}) => `${isError ? 'error' : 'warning'} ${code.slice(start, end)}`);
+
+test('names that look like another one', () =>
+{
+	expect(findSimilar('introTmer', ['introTimer', 'intro'])).toBe('introTimer');
+	expect(findSimilar('makeLuaTxet', ['makeLuaText'])).toBe('makeLuaText');
+	expect(findSimilar('dad', ['bf', 'gf'])).toBe(null);
+	expect(findSimilar('noteY9', ['noteX1', 'noteY1', 'note'])).toBe(null);
+	expect(findSimilar('middleScroll', ['middlescroll'])).toBe('middlescroll');
+});
+
+test('missing names', () =>
+{
+	const lua:string = "é = 1\nintroTimer = 1\nif introTmer > 0 then somewhere() end\ngetProperty('boyfrend.x')";
+	expect(show(findLuaProblems(lua, 'W 0 0 0 2 é\nR 2 3 2 12 introTmer\nC 2 22 2 31 somewhere\n', names, new Set(['makeLuaText'])), lua)).toEqual(['error introTmer', 'warning somewhere', 'warning boyfrend']);
+
+	const hscript:string = 'var introTimer = 1;\nintroTmer = game.boyfrend;';
+	expect(show(findHScriptProblems(hscript, {names: [
+		{name: 'introTmer', start: 20, end: 29, kind: 'written'},
+		{name: 'boyfrend', start: 32, end: 45, kind: 'member', owner: 'game'}
+	]}, names), hscript)).toEqual(['error introTmer', 'error boyfrend']);
 });

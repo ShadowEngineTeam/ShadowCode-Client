@@ -40,10 +40,11 @@ export async function registerScripts(api:typeof vscode, bridge:Bridge, app:AppI
 	api.workspace.onDidOpenTextDocument(fixLanguage);
 	api.workspace.textDocuments.forEach(fixLanguage);
 
-	const {lua, hscript, callbacks}:ScriptNames = await loadNames(bridge, app);
-	registerChecks(api, bridge, new Set([...lua, ...LUA_NAMES].map(({name}) => name)), lua.length > 0);
-	registerLanguage(api, 'lua', [...lua, ...LUA_NAMES], callbacks);
-	registerLanguage(api, 'hscript', hscript, callbacks);
+	const names:ScriptNames = await loadNames(bridge, app);
+	const {lua, hscript, callbacks, members}:ScriptNames = names;
+	registerChecks(api, bridge, names, new Set([...lua, ...LUA_NAMES].map(({name}) => name)));
+	registerLanguage(api, 'lua', [...lua, ...LUA_NAMES], callbacks, {});
+	registerLanguage(api, 'hscript', hscript, callbacks, members ?? {});
 }
 
 async function loadNames(bridge:Bridge, app:AppInfo):Promise<ScriptNames>
@@ -59,7 +60,7 @@ async function loadNames(bridge:Bridge, app:AppInfo):Promise<ScriptNames>
 	}
 }
 
-function registerLanguage(api:typeof vscode, language:ScriptLanguage, names:ScriptName[], callbacks:ScriptCallback[]):void
+function registerLanguage(api:typeof vscode, language:ScriptLanguage, names:ScriptName[], callbacks:ScriptCallback[], members:Record<string, ScriptName[]>):void
 {
 	const known:Map<string, ScriptName> = new Map(names.map((entry) => [entry.name, entry]));
 	const calls:ScriptName[] = callbacks.filter((callback) => callback[language] !== undefined).map((callback) => ({name: callback.name, args: callback[language]}));
@@ -99,7 +100,11 @@ function registerLanguage(api:typeof vscode, language:ScriptLanguage, names:Scri
 		provideCompletionItems(document, position)
 		{
 			const before:string = document.lineAt(position).text.slice(0, position.character);
-			// There is nothing known about what's in objects
+			const owner:string | undefined = /(?<![\w.])(?:(PlayState\.instance|FlxG\.state)|(\w+))\.\w*$/.exec(before)?.slice(1).map((name, index) => name && (index === 0 ? 'game' : name)).find((name) => name);
+			const inside:ScriptName[] | undefined = owner === undefined || !Object.hasOwn(members, owner) ? undefined : members[owner];
+			if (inside)
+				return inside.map((entry) => createItem(entry, entry.args === undefined ? api.CompletionItemKind.Field : api.CompletionItemKind.Method, 0));
+			// There is nothing known about what's in other objects
 			if (/[.:]\s*\w*$/.test(before) || /(^|\s)(local|var|final|import)\s+[\w.]*$/.test(before))
 				return [];
 
@@ -119,7 +124,7 @@ function registerLanguage(api:typeof vscode, language:ScriptLanguage, names:Scri
 				...(/^\w*$/.test(before) ? calls.filter(({name}) => !ownNames.has(name)).map((entry) => createCallback(entry, false)) : [])
 			];
 		}
-	});
+	}, '.');
 
 	api.languages.registerHoverProvider(language, {
 		provideHover(document, position)

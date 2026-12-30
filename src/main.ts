@@ -3,6 +3,7 @@ import type * as vscode from 'vscode';
 import { Bridge } from './bridge/bridge';
 import { type AppInfo, PROTOCOL_VERSION, VERSION } from './bridge/protocol';
 import { registerBuild } from './haxe/build';
+import { connectDocuments } from './mobile/documents';
 import { registerScripts } from './scripts/scripts';
 import { registerGameOutput } from './haxe/gameOutput';
 import * as haxe from './haxe/language';
@@ -35,9 +36,11 @@ async function main():Promise<void>
 	const bridge:Bridge = createBridge();
 	bridge.connect();
 
-	const app:AppInfo = await bridge.request('app.info');
-	if (app.protocol !== PROTOCOL_VERSION)
-		throw new Error(`The app uses protocol ${app.protocol}, but the editor needs ${PROTOCOL_VERSION}. Rebuild both.`);
+	const info:AppInfo = await bridge.request('app.info');
+	if (info.protocol !== PROTOCOL_VERSION)
+		throw new Error(`The app uses protocol ${info.protocol}, but the editor needs ${PROTOCOL_VERSION}. Rebuild both.`);
+
+	const app:AppInfo = connectDocuments(bridge, info);
 
 	const extension:RegisterLocalProcessExtensionResult = registerExtension({
 		name: 'shadow-code',
@@ -72,7 +75,7 @@ async function main():Promise<void>
 	registerAddFiles(api, app);
 	await registerVsix(api, bridge, app);
 
-	if (!app.hasFolder)
+	if (!app.hasFolder || app.isDocuments)
 		return;
 
 	// Loaded after everything else, so the editor doesn't wait for it

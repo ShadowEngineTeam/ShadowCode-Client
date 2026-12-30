@@ -1,4 +1,5 @@
 import type * as vscode from 'vscode';
+import type { ErrorCode } from '../bridge/protocol';
 
 /**
  * What the Android and iOS apps offer to the page. Missing in a browser.
@@ -28,6 +29,16 @@ export interface PhoneApp
 	 * With the file dialog of the system. Calls `shadowCodeChosen` with the path, or null when nothing was chosen.
 	 */
 	choose(folder:boolean):void;
+	/**
+	 * For files of other apps, only on Android. Answers with `shadowCodeFile`.
+	 */
+	requestFile?(id:number, method:string, params:string, body:string | null):void;
+}
+
+export interface FileAnswer
+{
+	result?:unknown;
+	error?:{ code:ErrorCode; message:string };
 }
 
 declare global
@@ -36,6 +47,7 @@ declare global
 	{
 		shadowCodeApp?:PhoneApp;
 		shadowCodeBack?:()=>boolean;
+		shadowCodeFile?:(id:number, answer:FileAnswer)=>void;
 		shadowCodeChosen?:(path:string | null)=>void;
 		/**
 		 * Opens what `getLast` has, for when the game opens a mod while the editor is running.

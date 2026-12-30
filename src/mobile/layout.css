@@ -82,7 +82,7 @@
 .phone-layout .phone-welcome button { flex: none; justify-content: flex-start; min-height: 52px; padding: 6px 16px; gap: 16px; border-radius: 12px; background: var(--float); font-size: 16px; }
 .phone-welcome-text { min-width: 0; text-align: left; }
 .phone-welcome-text small { display: block; overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; opacity: 0.6; }
-.phone-no-folder .phone-drawer-header button, .phone-no-folder #phone-build { display: none; }
+.phone-no-folder .phone-drawer-header button, .phone-no-folder #phone-build, .phone-documents #phone-build { display: none; }
 
 .phone-page { position: absolute; inset: 0; z-index: 42; display: flex; flex-direction: column; background: var(--page); }
 .phone-page-content { flex: 1; min-height: 0; padding: 4px 16px 24px; overflow-y: auto; }

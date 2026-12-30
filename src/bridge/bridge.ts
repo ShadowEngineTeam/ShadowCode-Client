@@ -38,6 +38,11 @@ export class Bridge
 	private readonly stateListeners:Set<StateListener> = new Set();
 	private readonly eventListeners:Map<string, Set<EventListener>> = new Map();
 
+	/**
+	 * Answers for files that the app has no real path for, or returns null for the others.
+	 */
+	public answerFile:((method:string, params:object, body?:Uint8Array)=>Promise<unknown> | null) | null = null;
+
 	public constructor(public readonly url:string) {}
 
 	public get state():ConnectionState
@@ -72,6 +77,10 @@ export class Bridge
 		...[params, body]:Requests[M]['params'] extends void ? [] : [params:Requests[M]['params'], body?:Uint8Array]
 	):Promise<Requests[M]['result']>
 	{
+		const answer:Promise<unknown> | null = method.startsWith('fs.') ? this.answerFile?.(method, params as object, body) ?? null : null;
+		if (answer)
+			return await answer as Requests[M]['result'];
+
 		const socket:WebSocket = await this.connected();
 		const id:number = this.nextId++;
 		const message:object = {id, method, params};
