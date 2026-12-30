@@ -10,20 +10,28 @@ import { DiskProvider } from '../files/diskProvider';
 import { registerImageViewer } from '../files/imageViewer';
 import { followOutsideChanges } from '../files/outsideChanges';
 import { toFileUri } from '../files/paths';
-import { defaultSettings } from './defaults';
+import { isPhone } from '../mobile/app';
+import { phoneSettings } from '../mobile/settings';
+import { defaultSettings, extensionsGallery } from './defaults';
+import { prepareExtensionFiles } from './extensionFiles';
 import { createServices } from './services';
+import './watermark.css';
+import { registerUnpacked } from './vsix';
 import { registerWorkers } from './workers';
 
 export async function openWorkbench(container:HTMLElement, bridge:Bridge, app:AppInfo):Promise<void>
 {
 	registerWorkers();
+	await prepareExtensionFiles();
 
 	const disk:DiskProvider = new DiskProvider(bridge, app);
 	registerCustomProvider('file', disk);
 	registerCustomProvider('vscode-userdata', new DiskProvider(bridge, app, app.userData));
 
-	await initialize(createServices(), container, {
-		configurationDefaults: defaultSettings,
+	await registerUnpacked(bridge);
+	await initialize(await createServices(), container, {
+		configurationDefaults: isPhone ? {...defaultSettings, ...phoneSettings} : defaultSettings,
+		productConfiguration: {nameShort: 'Shadow Code', nameLong: 'Shadow Code', extensionsGallery},
 		workspaceProvider: {
 			trusted: true,
 			workspace: {folderUri: toFileUri(app.root)},

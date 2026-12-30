@@ -1,6 +1,18 @@
+/**
+ * Shadow Code does what these are for, or they need things that only VS Code has. A publisher means all of theirs.
+ */
+const INCLUDED:string[] = ['nadako.vshaxe', 'vshaxe', 'openfl.lime-vscode-extension'];
+
+export function isIncluded(id:string):boolean
+{
+	return INCLUDED.some((included) => id.toLowerCase() === included || id.toLowerCase().startsWith(`${included}.`));
+}
+
 export const defaultSettings:Record<string, unknown> = {
 	'workbench.colorTheme': 'Default Dark Modern',
 	'workbench.iconTheme': 'vs-seti',
+	'extensions.ignoreRecommendations': true,
+	'extensions.showRecommendationsOnlyOnDemand': true,
 	'files.autoSave': 'off',
 	'files.exclude': {'**/.git': true, '**/.DS_Store': true, '**/Thumbs.db': true, '.shadowcode': true},
 	'window.menuBarVisibility': 'classic',
@@ -14,4 +26,15 @@ export const defaultLayout:Record<string, unknown> = {
 	'workbench.activity.showAccounts': false,
 	'workspaces.dontPromptToOpen': true,
 	'workbench.statusbar.hidden': JSON.stringify(['status.workbench.keyboardLayout'])
+};
+
+/**
+ * Only products of Microsoft can use the marketplace of VS Code, this is the open one.
+ */
+export const extensionsGallery = {
+	serviceUrl: 'https://open-vsx.org/vscode/gallery',
+	resourceUrlTemplate: 'https://open-vsx.org/vscode/unpkg/{publisher}/{name}/{version}/{path}',
+	extensionUrlTemplate: 'https://open-vsx.org/vscode/gallery/{publisher}/{name}/latest',
+	controlUrl: '',
+	nlsBaseUrl: ''
 };

@@ -3,6 +3,7 @@ import configuration from '@codingame/monaco-vscode-configuration-service-overri
 import dialogs from '@codingame/monaco-vscode-dialogs-service-override';
 import environment from '@codingame/monaco-vscode-environment-service-override';
 import explorer from '@codingame/monaco-vscode-explorer-service-override';
+import extensionGallery from '@codingame/monaco-vscode-extension-gallery-service-override';
 import extensions from '@codingame/monaco-vscode-extensions-service-override';
 import files from '@codingame/monaco-vscode-files-service-override';
 import host from '@codingame/monaco-vscode-host-service-override';
@@ -20,21 +21,25 @@ import search from '@codingame/monaco-vscode-search-service-override';
 import storage from '@codingame/monaco-vscode-storage-service-override';
 import textmate from '@codingame/monaco-vscode-textmate-service-override';
 import theme from '@codingame/monaco-vscode-theme-service-override';
-import workbench from '@codingame/monaco-vscode-workbench-service-override';
 import workingCopy from '@codingame/monaco-vscode-working-copy-service-override';
 import type { IEditorOverrideServices } from '@codingame/monaco-vscode-api';
+import { isPhone } from '../mobile/app';
 import { defaultLayout } from './defaults';
 import { diskStorage } from './diskStorage';
 
-export function createServices():IEditorOverrideServices
+export async function createServices():Promise<IEditorOverrideServices>
 {
+	// Only one of them can be loaded, both would try to make the layout
+	const layout:{ default:()=>IEditorOverrideServices } = isPhone ? await import('@codingame/monaco-vscode-views-service-override') : await import('@codingame/monaco-vscode-workbench-service-override');
+
 	return {
 		...log(),
 		...configuration(),
 		...dialogs(),
 		...environment(),
 		...explorer(),
-		...extensions(),
+		...extensions({enableWorkerExtensionHost: true}),
+		...extensionGallery({webOnly: true}),
 		...files(),
 		...host(),
 		...keybindings(),
@@ -51,7 +56,7 @@ export function createServices():IEditorOverrideServices
 		...storage({fallbackOverride: defaultLayout, databaseFactories: diskStorage}),
 		...textmate(),
 		...theme(),
-		...workbench(),
+		...layout.default(),
 		...workingCopy()
 	};
 }

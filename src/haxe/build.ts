@@ -2,6 +2,7 @@ import type * as vscode from 'vscode';
 import type { Bridge } from '../bridge/bridge';
 import type { AppInfo, BuildResult } from '../bridge/protocol';
 import { toFileUri } from '../files/paths';
+import { showDone } from '../mobile/app';
 import { type BuildMessage, readMessages } from './buildMessages';
 
 /**
@@ -49,7 +50,7 @@ export function registerBuild(api:typeof vscode, bridge:Bridge, app:AppInfo):voi
 		else if (messages.length > 0)
 			showSkippedAssets(messages.length);
 		else
-			api.window.setStatusBarMessage(`$(check) ${summary}`, 5000);
+			showDone(api, summary);
 	}
 
 	async function showSkippedAssets(count:number):Promise<void>
@@ -102,7 +103,7 @@ export function registerBuild(api:typeof vscode, bridge:Bridge, app:AppInfo):voi
 		try
 		{
 			await bridge.request('project.restoreBackup');
-			api.window.setStatusBarMessage('$(check) The backup was restored', 5000);
+			showDone(api, 'The backup was restored');
 		}
 		catch (error)
 		{

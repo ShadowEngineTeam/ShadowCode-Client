@@ -1,0 +1,6 @@
+/* The logo of Shadow Engine instead of the one of VS Code, behind the editor when no file is open */
+.monaco-workbench .part.editor > .content .editor-group-container .editor-group-watermark .letterpress {
+	background: rgba(0, 0, 0, 0.3) !important;
+	-webkit-mask: url('./watermark.svg') center / contain no-repeat;
+	mask: url('./watermark.svg') center / contain no-repeat;
+}

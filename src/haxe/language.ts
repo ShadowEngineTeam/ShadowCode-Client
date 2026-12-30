@@ -65,6 +65,8 @@ export const contributes:IExtensionManifest['contributes'] = {
 		{command: 'shadowCode.build', title: 'Build Mod', category: 'Shadow Code', icon: '$(tools)'},
 		{command: 'shadowCode.restoreBackup', title: 'Restore Backup', category: 'Shadow Code'},
 		{command: 'shadowCode.showBuildOutput', title: 'Show Build Output', category: 'Shadow Code'},
+		{command: 'shadowCode.addFiles', title: 'Add Files', category: 'Shadow Code'},
+		{command: 'shadowCode.installVsix', title: 'Install Extension From File (.vsix)', category: 'Shadow Code'},
 		{command: 'haxe.restartLanguageServer', title: 'Restart Language Server', category: 'Haxe'},
 		{command: 'haxe.showOutputChannel', title: 'Show Output Channel', category: 'Haxe'},
 		{command: 'haxe.runGlobalDiagnostics', title: 'Run Global Diagnostics Check', category: 'Haxe'},

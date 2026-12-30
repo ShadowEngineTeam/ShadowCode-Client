@@ -1,7 +1,12 @@
 /**
  * Has to match Bridge.PROTOCOL_VERSION in source/bridge/Bridge.hx
  */
-export const PROTOCOL_VERSION:number = 5;
+export const PROTOCOL_VERSION:number = 6;
+
+/**
+ * Of Shadow Code, the default of android/app/build.gradle has to match
+ */
+export const VERSION:string = '1.0.0';
 
 export type FileType = 'file' | 'directory';
 
@@ -13,6 +18,10 @@ export interface AppInfo
 	userData:string;
 	haxeArguments:string[];
 	name:string;
+	/**
+	 * The version of the Haxe that built the app, on phones mods are built with the same.
+	 */
+	haxe:string;
 }
 
 export interface FileInfo
@@ -54,6 +63,15 @@ export interface BuildResult
 	messages:string[];
 }
 
+/**
+ * An extension that was installed from a file
+ */
+export interface UnpackedExtension
+{
+	name:string;
+	files:string[];
+}
+
 export interface WindowState
 {
 	customFrame:boolean;
@@ -66,6 +84,8 @@ export interface WindowState
 export interface Requests
 {
 	'app.info':{ params:void; result:AppInfo };
+	'extensions.list':{ params:void; result:UnpackedExtension[] };
+	'extensions.unpack':{ params:object; result:UnpackedExtension };
 	'fs.stat':{ params:{ path:string }; result:FileInfo };
 	'fs.readDir':{ params:{ path:string }; result:DirectoryEntry[] };
 	'fs.readFile':{ params:{ path:string }; result:Uint8Array };

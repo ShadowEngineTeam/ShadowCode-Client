@@ -1,0 +1,180 @@
+.phone .monaco-workbench { font-family: system-ui, sans-serif; }
+.phone .part.editor .codicon-close[aria-label='Hide Editor Area'] { display: none !important; }
+.phone #workbench { position: fixed; inset: 0; height: auto; }
+
+.phone-layout {
+	--page: var(--vscode-editor-background, #1f1f1f); --bar: var(--vscode-sideBar-background, #181818); --line: var(--vscode-panel-border, #2b2b2b);
+	--text: var(--vscode-foreground, #cccccc); --title: var(--vscode-sideBarTitle-foreground, var(--text)); --float: color-mix(in srgb, var(--page) 92%, var(--text));
+	--accent: var(--vscode-button-background, #0078d4); --accent-text: var(--vscode-button-foreground, #ffffff); --soft-line: color-mix(in srgb, var(--page) 85%, var(--text)); --press: rgba(128, 128, 128, 0.25);
+	position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--page); color: var(--text);
+	font: 15px system-ui, sans-serif; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+
+.phone-layout button {
+	display: flex; align-items: center; justify-content: center; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit;
+	touch-action: manipulation;
+}
+.phone-layout button:active { background: var(--press); }
+.phone-layout button:disabled { opacity: 0.35; }
+/* Only ours, the ones of the editor have no room for that */
+.phone-layout .phone-button > .codicon[class*='codicon-'] { font-size: 22px; }
+
+.phone-header { display: flex; flex: none; height: 52px; background: var(--bar); }
+.phone-header button { flex: none; width: 48px; }
+.phone-title { display: flex; flex: 1; flex-direction: column; justify-content: center; min-width: 0; }
+.phone-title > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.phone-file { font-size: 17px; color: var(--title); }
+.phone-path { font-size: 12px; opacity: 0.7; direction: rtl; text-align: left; }
+.phone-progress { position: absolute; top: 50px; left: 0; right: 0; height: 2px; overflow: hidden; }
+.phone-progress::after { content: ''; position: absolute; width: 35%; height: 100%; background: var(--accent); animation: phone-progress 1.2s linear infinite; }
+@keyframes phone-progress { from { left: -35%; } to { left: 100%; } }
+
+.phone-editor { position: relative; flex: 1; min-height: 0; }
+.phone-editor > *, .phone-panel-content, .phone-drawer-content { position: relative; overflow: hidden; }
+.phone-editor > .part { height: 100%; }
+/* The editor keeps room for the title of the files and the filter of the panel, which are hidden */
+.phone-drawer-content .phone-part { height: calc(100% + 35px); }
+.phone-panel-content { container-type: size; }
+.phone-panel-content .phone-part { height: 100%; }
+@container (max-width: 599px) { .phone-panel-content .phone-part { height: calc(100% + 44px); } }
+
+.phone-panel { display: flex; flex: none; flex-direction: column; height: 40%; border-top: 1px solid var(--line); background: var(--bar); }
+.phone-panel-content { flex: 1; min-height: 0; }
+.phone-panel { position: relative; }
+.phone-panel-close { position: absolute; right: 0; z-index: 20; width: 48px; height: 36px; }
+.phone-panel .decorationsOverviewRuler { display: none; }
+.phone-drawer .part { border: 0 !important; }
+/* Too small to tap, and what they do isn't needed for one mod */
+.phone-panel .composite.title > .title-actions, .phone-panel .composite.title > .global-actions, .phone-panel .viewpane-filter-container { display: none !important; }
+
+.phone-keys, .phone-toolbar { display: flex; flex: none; background: var(--bar); border-top: 1px solid var(--line); }
+.phone-keys { overflow-x: auto; scrollbar-width: none; }
+.phone-keys::-webkit-scrollbar { display: none; }
+.phone-keys button { flex: none; min-width: 42px; height: 42px; padding: 0 6px; font: 18px monospace; }
+.phone-keys button[aria-label='Tab'], .phone-keys button[aria-label^='Select'] { padding: 0 10px; font: 14px system-ui, sans-serif; }
+.phone-keys .codicon[class*='codicon-'] { font-size: 19px; }
+.phone:not(.phone-typing) .phone-keys, .phone:not(.phone-coding) .phone-keys, .phone-typing .phone-toolbar { display: none; }
+.phone-keys button.active { background: var(--accent); color: var(--accent-text); }
+.phone-toolbar button { position: relative; flex: 1; height: 50px; }
+.phone-badge { position: absolute; top: 6px; left: calc(50% + 6px); min-width: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: #f14c4c; color: white; font-size: 11px; line-height: 16px; }
+
+.phone-shade { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.5); }
+.phone-drawer { position: fixed; inset: 0 auto 0 0; z-index: 41; display: flex; flex-direction: column; width: min(82%, 340px); background: var(--bar); transform: translateX(-100%); visibility: hidden; transition: transform 0.2s, visibility 0.2s; }
+/* Visible at once, or nothing in it could get the focus */
+.phone-drawer.open { transform: none; visibility: visible; transition: transform 0.2s; }
+.phone-drawer-header { display: flex; flex: none; align-items: center; box-sizing: border-box; height: 52px; padding-right: 6px; border-bottom: 1px solid var(--line); }
+.phone-drawer-header span { flex: 1; padding-left: 16px; overflow: hidden; font-size: 17px; color: var(--title); text-overflow: ellipsis; white-space: nowrap; }
+.phone-drawer-header button { width: 46px; height: 100%; }
+.phone-drawer.other .phone-drawer-header button { display: none; }
+.phone-drawer-content { flex: 1; min-height: 0; }
+
+.phone-menu { position: fixed; top: 0; right: 0; z-index: 41; width: 250px; max-height: 100%; overflow-y: auto; background: var(--float); border-bottom-left-radius: 8px; box-shadow: 0 2px 12px black; }
+.phone-menu button { justify-content: flex-start; white-space: nowrap; width: 100%; height: 50px; gap: 16px; padding: 0 20px; font-size: 16px; }
+
+.phone-selection { position: fixed; z-index: 39; display: flex; background: var(--float); color: var(--text); font: 15px system-ui, sans-serif; user-select: none; border-radius: 8px; box-shadow: 0 2px 10px black; }
+.phone-selection button { height: 42px; padding: 0 14px; border: 0; background: none; color: inherit; font: inherit; }
+
+.phone-page { position: absolute; inset: 0; z-index: 42; display: flex; flex-direction: column; background: var(--page); }
+.phone-page-content { flex: 1; min-height: 0; padding: 4px 16px 24px; overflow-y: auto; }
+.phone-about { padding: 24px 20px; text-align: center; }
+.phone-about img { width: 112px; height: 112px; }
+.phone-about h1 { margin: 8px 0 4px; color: var(--title); font-size: 24px; font-weight: 500; }
+.phone-about p { margin: 4px 0; opacity: 0.8; }
+.phone-about nav { max-width: 420px; margin: 24px auto; overflow: hidden; border-radius: 12px; background: var(--float); }
+.phone-about a { display: flex; align-items: center; height: 52px; gap: 16px; padding: 0 18px; color: var(--text); font-size: 16px; text-decoration: none; }
+.phone-about a + a { border-top: 1px solid var(--soft-line); }
+.phone-about a:active { background: var(--press); }
+.phone-about a .codicon[class*='codicon-'] { font-size: 22px; }
+.phone-about-versions { font-size: 13px; }
+
+.phone-page h2 { margin: 18px 0 4px; font-size: 13px; font-weight: 600; opacity: 0.7; }
+.phone-page-end { padding: 16px; text-align: center; opacity: 0.6; }
+.phone-search { display: flex; flex: none; align-items: center; height: 44px; margin: 4px 12px 8px; padding: 0 14px; gap: 12px; border-radius: 22px; background: var(--float); }
+.phone-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--text); font-size: 16px; user-select: text; }
+.phone-search input::placeholder { color: inherit; opacity: 0.6; }
+.phone-tabs { display: flex; flex: none; padding: 0 12px 8px; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.phone-layout .phone-tabs button { flex: none; height: 34px; padding: 0 16px; border-radius: 17px; background: var(--float); font-size: 14px; }
+.phone-layout .phone-tabs button.active { background: var(--accent); color: var(--accent-text); }
+.phone-tabs.searching { display: none; }
+.phone-extension { display: flex; align-items: center; padding: 12px 0; gap: 14px; }
+.phone-extension:not(:last-child) { border-bottom: 1px solid var(--soft-line); }
+.phone-extension-icon { position: relative; display: flex; flex: none; align-items: center; justify-content: center; width: 48px; height: 48px; overflow: hidden; border-radius: 10px; background: var(--float); }
+.phone-extension-icon img { width: 100%; height: 100%; object-fit: contain; }
+.phone-extension-icon .codicon + img { position: absolute; opacity: 0; }
+.phone-extension-text { flex: 1; min-width: 0; }
+.phone-extension-text > * { display: block; margin: 0 0 2px; overflow: hidden; text-overflow: ellipsis; }
+.phone-extension-text strong { color: var(--title); font-size: 16px; font-weight: 600; }
+.phone-extension-text small { font-size: 12px; opacity: 0.7; }
+.phone-extension-text p { display: -webkit-box; font-size: 13px; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.phone-layout .phone-action { flex: none; min-width: 78px; height: 34px; padding: 0 14px; border-radius: 17px; background: var(--accent); color: var(--accent-text); font-size: 14px; }
+.phone-layout .phone-action.installed { background: var(--float); color: var(--text); }
+.phone-extension-top { display: flex; align-items: center; padding: 12px 0; gap: 16px; }
+.phone-extension-top .phone-extension-icon { width: 72px; height: 72px; }
+.phone-extension-top strong { font-size: 20px; white-space: normal; }
+.phone-page-content > .phone-action { width: 100%; height: 44px; margin: 8px 0; border-radius: 10px; font-size: 16px; }
+.phone-page article { margin-top: 16px; border-top: 1px solid var(--soft-line); line-height: 1.5; overflow-wrap: anywhere; user-select: text; }
+.phone-page article h1 { font-size: 22px; }
+.phone-page article h2 { margin: 20px 0 8px; font-size: 18px; opacity: 1; }
+.phone-page article :is(h3, h4) { font-size: 16px; }
+.phone-page article img { max-width: 100%; height: auto; }
+.phone-page article a { color: var(--vscode-textLink-foreground); }
+.phone-page article :is(pre, table) { max-width: 100%; overflow-x: auto; }
+.phone-page article table { display: block; }
+.phone-page article pre { padding: 10px; border-radius: 8px; background: var(--float); }
+
+/* The corner of the drop is where the selection ends, the area around it is for the finger */
+.phone-handle { position: fixed; z-index: 38; width: 40px; height: 36px; touch-action: none; }
+.phone-handle.start { transform: translateX(-100%); }
+.phone-handle.cursor { transform: translateX(-50%); }
+.phone-handle::after { content: ''; position: absolute; top: 0; width: 20px; height: 20px; background: var(--accent); }
+.phone-handle.start::after { right: 0; border-radius: 50% 0 50% 50%; }
+.phone-handle.cursor::after { top: 4px; left: 10px; border-radius: 0 50% 50% 50%; transform: rotate(45deg); }
+.phone-handle.end::after { left: 0; border-radius: 0 50% 50% 50%; }
+/* The editor looks for the text under the finger */
+.phone-selecting .phone-handle, .phone-selecting .phone-selection { pointer-events: none; }
+
+.phone-message { position: fixed; bottom: 110px; left: 50%; z-index: 45; width: max-content; max-width: 85%; box-sizing: border-box; padding: 10px 18px; border-radius: 20px; background: var(--float); color: var(--text); font: 14px system-ui, sans-serif; transform: translateX(-50%); }
+
+.phone-layout [hidden], .phone-shade[hidden], .phone-menu[hidden], .phone-selection[hidden], .phone-handle[hidden] { display: none !important; }
+
+/* Fingers are bigger than a mouse */
+.phone .monaco-menu .action-item .action-menu-item { height: 40px !important; align-items: center; }
+.phone .quick-input-widget { top: 6px !important; left: 6px !important; width: calc((100vw - 12px) / 1.2) !important; margin-left: 0 !important; zoom: 1.2; }
+.phone .monaco-dialog-box { box-sizing: border-box; min-width: 0 !important; width: min(calc(100vw - 48px), 380px) !important; padding: 20px !important; border-radius: 14px !important; }
+.phone .monaco-dialog-box .dialog-toolbar-row, .phone .monaco-dialog-box .dialog-icon { display: none !important; }
+.phone .monaco-dialog-box .dialog-message-row { padding: 0 !important; }
+.phone .monaco-dialog-box .dialog-message-container { padding: 0 !important; }
+.phone .monaco-dialog-box .dialog-message { font-size: 18px !important; line-height: 1.35 !important; }
+.phone .monaco-dialog-box .dialog-message-detail { font-size: 15px !important; line-height: 1.45 !important; }
+.phone .monaco-dialog-box .dialog-buttons-row { padding: 20px 0 0 !important; }
+.phone .monaco-dialog-box .dialog-buttons { flex: 1; flex-direction: column-reverse; gap: 8px; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; }
+.phone .monaco-dialog-box .dialog-buttons > .monaco-button { box-sizing: border-box; width: 100% !important; max-width: none !important; min-height: 46px; margin: 0 !important; border-radius: 10px; font-size: 16px !important; }
+/* Android draws its own orange one around it */
+.phone .monaco-button:focus, .phone .quick-input-widget input:focus { outline: 1px solid var(--vscode-focusBorder) !important; }
+.phone .notifications-toasts { bottom: 58px !important; }
+/* Phones have no keys for them */
+.phone .editor-group-watermark .shortcuts { display: none; }
+.phone .monaco-editor .find-widget { right: 4px !important; max-width: calc(100% - 8px) !important; zoom: 1.15; }
+.phone .suggest-widget { max-width: calc(100vw - 12px); }
+.phone-drawer-content { box-sizing: border-box; padding-top: 5px; zoom: 1.25; }
+.phone-panel-content { zoom: 1.08; }
+.phone-panel .monaco-list, .phone-panel .markers-panel-container, .phone-panel .message-box-container { outline: none !important; }
+/* The header of the drawer has bigger ones */
+.phone-drawer .explorer-viewlet .pane:first-child > .pane-header .actions, .phone-drawer .composite.title { display: none !important; }
+
+/* Held sideways, or with the keyboard open */
+@media (max-height: 450px) {
+	.phone-header { height: 40px; }
+	.phone-path { display: none; }
+	.phone-progress { top: 38px; }
+	.phone-keys button { height: 38px; }
+	.phone-toolbar button { height: 38px; }
+	.phone-badge { top: 1px; }
+	.phone-panel { height: 60%; }
+	.phone:not(.phone-typing) .phone-menu { display: grid; grid-template-columns: 1fr 1fr; width: 460px; }
+}
+
+/* Sideways with the keyboard open */
+@media (max-height: 260px) {
+	.phone-header { display: none; }
+}

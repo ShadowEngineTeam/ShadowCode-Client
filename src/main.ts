@@ -1,14 +1,17 @@
 import { ExtensionHostKind, registerExtension, type RegisterLocalProcessExtensionResult } from '@codingame/monaco-vscode-api/extensions';
 import type * as vscode from 'vscode';
 import { Bridge } from './bridge/bridge';
-import { type AppInfo, PROTOCOL_VERSION } from './bridge/protocol';
+import { type AppInfo, PROTOCOL_VERSION, VERSION } from './bridge/protocol';
 import { registerBuild } from './haxe/build';
 import { registerGameOutput } from './haxe/gameOutput';
 import * as haxe from './haxe/language';
+import { isPhone } from './mobile/app';
+import { registerAddFiles } from './files/addFiles';
 import { fail, ignoreCancellations, watchStartup } from './startup/startupScreen';
 import { askBeforeClosing } from './window/closePrompt';
 import { moveWindowControls } from './window/titleBar';
 import { showConnectionStatus } from './workbench/connectionStatus';
+import { registerVsix } from './workbench/vsix';
 import { openWorkbench } from './workbench/workbench';
 
 /**
@@ -38,7 +41,7 @@ async function main():Promise<void>
 	const extension:RegisterLocalProcessExtensionResult = registerExtension({
 		name: 'shadow-code',
 		publisher: 'shadow-engine',
-		version: '1.0.0',
+		version: VERSION,
 		engines: {vscode: '*'},
 		contributes: haxe.contributes
 	}, ExtensionHostKind.LocalProcess);
@@ -47,7 +50,10 @@ async function main():Promise<void>
 		extension.registerFileUrl(path, url);
 
 	await openWorkbench(document.getElementById('workbench')!, bridge, app);
-	moveWindowControls();
+	if (isPhone)
+		await (await import('./mobile/phoneLayout')).createPhoneLayout(app);
+	else
+		moveWindowControls();
 	if (app.platform === 'Windows')
 		await askBeforeClosing(bridge);
 
@@ -55,7 +61,14 @@ async function main():Promise<void>
 	showConnectionStatus(api, bridge);
 	await extension.setAsDefaultApi();
 	registerBuild(api, bridge, app);
+	if (isPhone)
+	{
+		(await import('./mobile/phoneLayout')).followProject(api);
+		(await import('./mobile/projects')).registerProjects(api, app);
+	}
 	registerGameOutput(api, bridge);
+	registerAddFiles(api, app);
+	await registerVsix(api, bridge, app);
 
 	// Loaded after everything else, so the editor doesn't wait for it
 	const {startLanguageClient} = await import('./haxe/languageClient');

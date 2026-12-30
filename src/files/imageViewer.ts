@@ -1,14 +1,9 @@
 import { getService, type IEditorGroup, IFileService } from '@codingame/monaco-vscode-api';
 import { DisposableStore, type IDisposable } from '@codingame/monaco-vscode-api/vscode/vs/base/common/lifecycle';
 import type { URI } from '@codingame/monaco-vscode-api/vscode/vs/base/common/uri';
-import {
-	type EditorInput,
-	registerEditor,
-	RegisteredEditorPriority,
-	registerEditorPane,
-	SimpleEditorInput,
-	SimpleEditorPane
-} from '@codingame/monaco-vscode-workbench-service-override';
+import type { EditorInput } from '@codingame/monaco-vscode-api/vscode/vs/workbench/common/editor/editorInput';
+import { RegisteredEditorPriority } from '@codingame/monaco-vscode-api/vscode/vs/workbench/services/editor/common/editorResolverService';
+import { registerEditor, registerEditorPane, SimpleEditorInput, SimpleEditorPane } from '@codingame/monaco-vscode-api/service-override/tools/views';
 import './imageViewer.css';
 
 const ID:string = 'shadow.imageViewer';
