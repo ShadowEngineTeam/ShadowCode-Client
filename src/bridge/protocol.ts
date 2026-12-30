@@ -1,7 +1,7 @@
 /**
  * Has to match Bridge.PROTOCOL_VERSION in source/bridge/Bridge.hx
  */
-export const PROTOCOL_VERSION:number = 6;
+export const PROTOCOL_VERSION:number = 7;
 
 /**
  * Of Shadow Code, the default of android/app/build.gradle has to match
@@ -22,6 +22,10 @@ export interface AppInfo
 	 * The version of the Haxe that built the app, on phones mods are built with the same.
 	 */
 	haxe:string;
+	/**
+	 * Phones can start without one, `root` is an empty folder then.
+	 */
+	hasFolder:boolean;
 }
 
 export interface FileInfo
@@ -97,6 +101,7 @@ export interface Requests
 	'haxe.start':{ params:{ id:number; args:string[] }; result:null };
 	'haxe.write':{ params:{ id:number }; result:null };
 	'haxe.stop':{ params:{ id:number }; result:null };
+	'project.open':{ params:{ folder:string; mod:string | null }; result:null };
 	'project.build':{ params:void; result:BuildResult };
 	'project.restoreBackup':{ params:void; result:null };
 	'window.state':{ params:void; result:WindowState };

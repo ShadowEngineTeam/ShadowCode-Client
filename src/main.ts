@@ -51,7 +51,7 @@ async function main():Promise<void>
 
 	await openWorkbench(document.getElementById('workbench')!, bridge, app);
 	if (isPhone)
-		await (await import('./mobile/phoneLayout')).createPhoneLayout(app);
+		await (await import('./mobile/phoneLayout')).createPhoneLayout(app, bridge);
 	else
 		moveWindowControls();
 	if (app.platform === 'Windows')
@@ -64,11 +64,14 @@ async function main():Promise<void>
 	if (isPhone)
 	{
 		(await import('./mobile/phoneLayout')).followProject(api);
-		(await import('./mobile/projects')).registerProjects(api, app);
+		(await import('./mobile/projects')).registerProjects(api, bridge, app);
 	}
 	registerGameOutput(api, bridge);
 	registerAddFiles(api, app);
 	await registerVsix(api, bridge, app);
+
+	if (!app.hasFolder)
+		return;
 
 	// Loaded after everything else, so the editor doesn't wait for it
 	const {startLanguageClient} = await import('./haxe/languageClient');

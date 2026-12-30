@@ -74,6 +74,16 @@
 .phone-selection { position: fixed; z-index: 39; display: flex; background: var(--float); color: var(--text); font: 15px system-ui, sans-serif; user-select: none; border-radius: 8px; box-shadow: 0 2px 10px black; }
 .phone-selection button { height: 42px; padding: 0 14px; border: 0; background: none; color: inherit; font: inherit; }
 
+/* On top of the empty editor, or of the empty files */
+.phone-welcome { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; padding: 24px 20px; gap: 10px; overflow-y: auto; background: var(--page); }
+.phone-drawer .phone-welcome { inset: 52px 0 0; background: var(--bar); }
+.phone-welcome p { margin: 8px 0; opacity: 0.7; }
+.phone-welcome h2 { margin: 18px 0 0; font-size: 13px; opacity: 0.7; }
+.phone-layout .phone-welcome button { flex: none; justify-content: flex-start; min-height: 52px; padding: 6px 16px; gap: 16px; border-radius: 12px; background: var(--float); font-size: 16px; }
+.phone-welcome-text { min-width: 0; text-align: left; }
+.phone-welcome-text small { display: block; overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; opacity: 0.6; }
+.phone-no-folder .phone-drawer-header button, .phone-no-folder #phone-build { display: none; }
+
 .phone-page { position: absolute; inset: 0; z-index: 42; display: flex; flex-direction: column; background: var(--page); }
 .phone-page-content { flex: 1; min-height: 0; padding: 4px 16px 24px; overflow-y: auto; }
 .phone-about { padding: 24px 20px; text-align: center; }

@@ -9,10 +9,12 @@ import { Color } from '@codingame/monaco-vscode-api/vscode/vs/base/common/color'
 import { IThemeService } from '@codingame/monaco-vscode-api/vscode/vs/platform/theme/common/themeService.service';
 import type { IColorTheme } from '@codingame/monaco-vscode-api/vscode/vs/platform/theme/common/themeService';
 import type * as vscode from 'vscode';
+import type { Bridge } from '../bridge/bridge';
 import type { AppInfo } from '../bridge/protocol';
 import { createButton, createElement as create } from './elements';
 import { registerKeys } from './keys';
 import { closePage } from './page';
+import { type RecentFolder, getRecent } from './recent';
 import { getEditor } from './selection';
 import { registerTouch } from './touch';
 
@@ -43,19 +45,20 @@ const MENU:MenuEntry[] = [
 /**
  * The layout for phones: the editor with a bar above and below it, and the files in a drawer.
  */
-export async function createPhoneLayout(app:AppInfo):Promise<void>
+export async function createPhoneLayout(app:AppInfo, bridge:Bridge):Promise<void>
 {
 	document.documentElement.classList.add('phone');
 
 	const commands:ICommandService = await getService(ICommandService);
 	const composites:IPaneCompositePartService = await getService(IPaneCompositePartService);
-	const run = (command:string):void => void commands.executeCommand(command);
+	const run = (command:string, ...args:unknown[]):void => void commands.executeCommand(command, ...args);
 
-	const layout:HTMLElement = create(document.getElementById('workbench')!, 'div', 'phone-layout');
+	const name:string = app.hasFolder ? app.name : 'Shadow Code';
+	const layout:HTMLElement = create(document.getElementById('workbench')!, 'div', app.hasFolder ? 'phone-layout' : 'phone-layout phone-no-folder');
 	const header:HTMLElement = create(layout, 'header', 'phone-header');
 	createButton(header, 'menu', 'Files', openFiles);
 	const title:HTMLElement = create(header, 'div', 'phone-title');
-	const file:HTMLElement = create(title, 'div', 'phone-file', app.name);
+	const file:HTMLElement = create(title, 'div', 'phone-file', name);
 	const path:HTMLElement = create(title, 'div', 'phone-path');
 	const build:HTMLButtonElement = createButton(header, 'play', 'Build', async () =>
 	{
@@ -83,7 +86,7 @@ export async function createPhoneLayout(app:AppInfo):Promise<void>
 
 	const drawer:HTMLElement = create(layout, 'aside', 'phone-drawer');
 	const drawerHeader:HTMLElement = create(drawer, 'div', 'phone-drawer-header');
-	const drawerTitle:HTMLElement = create(drawerHeader, 'span', '', app.name);
+	const drawerTitle:HTMLElement = create(drawerHeader, 'span', '', name);
 	createButton(drawerHeader, 'new-file', 'New File', () => run('explorer.newFile'));
 	createButton(drawerHeader, 'new-folder', 'New Folder', () => run('explorer.newFolder'));
 	createButton(drawerHeader, 'cloud-upload', 'Add Files', () => run('shadowCode.addFiles'));
@@ -120,7 +123,7 @@ export async function createPhoneLayout(app:AppInfo):Promise<void>
 	async function openFiles():Promise<void>
 	{
 		drawer.classList.remove('other');
-		drawerTitle.textContent = app.name;
+		drawerTitle.textContent = name;
 		setDrawer(true);
 		await composites.openPaneComposite('workbench.view.explorer', ViewContainerLocation.Sidebar);
 	}
@@ -144,6 +147,9 @@ export async function createPhoneLayout(app:AppInfo):Promise<void>
 	views.getViewContainerModel(views.getViewContainerById('workbench.view.explorer')!).setVisible('outline', false);
 
 	attachPart(Parts.EDITOR_PART, editorPart);
+	const welcome:HTMLElement | null = app.hasFolder ? null : createWelcome(editorPart, run, await getRecent(bridge, app));
+	if (!app.hasFolder)
+		createWelcome(drawer, run, []);
 	attachPart(Parts.SIDEBAR_PART, drawerContent);
 	attachPart(Parts.PANEL_PART, panelContent);
 	onPartVisibilityChange(Parts.PANEL_PART, (visible) => panel.hidden = !visible);
@@ -155,7 +161,9 @@ export async function createPhoneLayout(app:AppInfo):Promise<void>
 	const showTitle = ():void =>
 	{
 		const opened:string | undefined = editors.activeEditor?.getName();
-		file.textContent = opened ?? app.name;
+		file.textContent = opened ?? name;
+		if (welcome)
+			welcome.hidden = editors.activeEditor !== undefined;
 		path.textContent = editors.activeEditor?.resource?.path.replace(`${app.root}/`, '') ?? '';
 	};
 	editors.onDidActiveEditorChange(() =>
@@ -210,6 +218,30 @@ export async function createPhoneLayout(app:AppInfo):Promise<void>
 
 		return false;
 	};
+}
+
+/**
+ * What VS Code shows while no folder is open.
+ */
+function createWelcome(parent:HTMLElement, run:(command:string, ...args:unknown[])=>void, recent:RecentFolder[]):HTMLElement
+{
+	const welcome:HTMLElement = create(parent, 'div', 'phone-welcome');
+	create(welcome, 'p', '', 'You have not opened a folder yet.');
+	const add = (icon:string, name:string, details:string, command:string, ...args:unknown[]):void =>
+	{
+		const button:HTMLButtonElement = createButton(welcome, icon, name, () => run(command, ...args));
+		const text:HTMLElement = create(button, 'span', 'phone-welcome-text', name);
+		if (details)
+			create(text, 'small', '', details);
+	};
+	add('folder-opened', 'Open Folder', '', 'shadowCode.openFolder');
+	add('add', 'New Mod', '', 'shadowCode.newMod');
+	if (recent.length > 0)
+		create(welcome, 'h2', '', 'Recent');
+	for (const entry of recent)
+		add('folder', entry.folder.slice(entry.folder.lastIndexOf('/') + 1), entry.folder, 'shadowCode.openFolder', entry);
+
+	return welcome;
 }
 
 function closeKeyboard():void

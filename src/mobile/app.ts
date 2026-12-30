@@ -12,11 +12,18 @@ export interface PhoneApp
 	 * Of the status and navigation bar, like #181818.
 	 */
 	setBarColor(color:string):void;
-	openProject(folder:string, mod:string):void;
 	/**
-	 * With the folder of mods/name, where the app keeps them. A new one gets an example.
+	 * Has the folders of mods and their code. It's the one of the game once that opened something, and the app's own without the game.
 	 */
-	openMod(name:string):void;
+	getRoot():string;
+	/**
+	 * The folder and mod that should be open, as JSON. They are empty when there is none.
+	 */
+	getLast():string;
+	/**
+	 * Opened again the next time.
+	 */
+	remember(folder:string, mod:string):void;
 	/**
 	 * With the file dialog of the system. Calls `shadowCodeChosen` with the path, or null when nothing was chosen.
 	 */
@@ -30,6 +37,10 @@ declare global
 		shadowCodeApp?:PhoneApp;
 		shadowCodeBack?:()=>boolean;
 		shadowCodeChosen?:(path:string | null)=>void;
+		/**
+		 * Opens what `getLast` has, for when the game opens a mod while the editor is running.
+		 */
+		shadowCodeOpen?:()=>void;
 	}
 }
 

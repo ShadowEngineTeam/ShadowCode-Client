@@ -1,21 +1,57 @@
 import type * as vscode from 'vscode';
+import type { Bridge } from '../bridge/bridge';
 import type { AppInfo } from '../bridge/protocol';
 import { toFileUri } from '../files/paths';
 import { showAbout } from './about';
 import { showExtensions } from './extensionsPage';
+import { type RecentFolder, rememberRecent } from './recent';
 
 /**
- * Opening something else than the current mod. The app starts again for that, it only has one project at a time.
+ * Opening files and folders. Like in VS Code, the editor has one folder and starts again for another one.
  */
-export function registerProjects(api:typeof vscode, app:AppInfo):void
+export function registerProjects(api:typeof vscode, bridge:Bridge, app:AppInfo):void
 {
-	const parent:string = app.root.slice(0, app.root.lastIndexOf('/'));
+	const getProjects = ():string => `${window.shadowCodeApp?.getRoot()}/projects`;
 
-	function open(folder:string):void
+	async function open(folder:string, mod:string):Promise<void>
 	{
-		// The game keeps the code of mods/name in projects/name
-		const mod:string = /\/projects\/[^/]+$/.test(folder) ? folder.replace(/\/projects\/([^/]+)$/, '/mods/$1') : '';
-		window.shadowCodeApp?.openProject(folder, mod);
+		if (folder === app.root)
+			return;
+
+		try
+		{
+			// The page forgets what isn't saved
+			if (!await api.workspace.saveAll())
+				return;
+
+			await bridge.request('project.open', {folder, mod: mod || null});
+			window.shadowCodeApp?.remember(folder, mod);
+			await rememberRecent(bridge, app, {folder, mod});
+			location.reload();
+		}
+		catch (error)
+		{
+			api.window.showErrorMessage(`The folder could not be opened: ${(error as Error).message}`);
+		}
+	}
+
+	/**
+	 * Shadow Engine keeps the code of mods/name in projects/name. Other folders can only be edited.
+	 */
+	async function openFolder(folder:string):Promise<void>
+	{
+		const mods:string = folder.replace(/\/projects\/[^/]+$/, '/mods');
+		const isMod:boolean = mods !== folder && await bridge.request('fs.stat', {path: mods}).then(({type}) => type === 'directory', () => false);
+		await open(folder, isMod ? mods + folder.slice(folder.lastIndexOf('/')) : '');
+	}
+
+	const openMod = (name:string):Promise<void> => open(`${getProjects()}/${name}`, `${window.shadowCodeApp?.getRoot()}/mods/${name}`);
+
+	function openLast():void
+	{
+		const [folder, mod]:[string, string] = JSON.parse(window.shadowCodeApp?.getLast() ?? '["", ""]');
+		if (folder)
+			open(folder, mod);
 	}
 
 	async function choose(folder:boolean):Promise<string | null>
@@ -27,6 +63,8 @@ export function registerProjects(api:typeof vscode, app:AppInfo):void
 		});
 	}
 
+	window.shadowCodeOpen = openLast;
+	openLast();
 	api.commands.registerCommand('shadowCode.extensions', () => showExtensions(api));
 	api.commands.registerCommand('shadowCode.about', () => showAbout(app));
 	api.commands.registerCommand('shadowCode.openFile', async () =>
@@ -36,11 +74,17 @@ export function registerProjects(api:typeof vscode, app:AppInfo):void
 			await api.commands.executeCommand('vscode.open', toFileUri(file));
 	});
 
-	api.commands.registerCommand('shadowCode.openFolder', async () =>
+	api.commands.registerCommand('shadowCode.openFolder', async (recent?:RecentFolder) =>
 	{
+		if (recent)
+		{
+			await open(recent.folder, recent.mod);
+			return;
+		}
+
 		const folder:string | null = await choose(true);
-		if (folder !== null && folder !== app.root)
-			open(folder);
+		if (folder !== null)
+			await openFolder(folder);
 	});
 
 	api.commands.registerCommand('shadowCode.newMod', async () =>
@@ -51,15 +95,21 @@ export function registerProjects(api:typeof vscode, app:AppInfo):void
 			validateInput: (value) => /^[\p{L}\p{N}_-][\p{L}\p{N} ._-]*$/u.test(value.trim()) ? undefined : 'Only letters, numbers, spaces, - and _ can be used'
 		});
 		if (name)
-			window.shadowCodeApp?.openMod(name.trim());
+			await openMod(name.trim());
 	});
 
 	api.commands.registerCommand('shadowCode.switchMod', async () =>
 	{
-		const entries:[string, vscode.FileType][] = await api.workspace.fs.readDirectory(toFileUri(parent));
+		const entries:[string, vscode.FileType][] = await Promise.resolve(api.workspace.fs.readDirectory(toFileUri(getProjects()))).catch(() => []);
 		const names:string[] = entries.filter(([name, type]) => type === api.FileType.Directory && !name.startsWith('.')).map(([name]) => name).sort();
-		const name:string | undefined = await api.window.showQuickPick(names, {title: 'Switch Mod', placeHolder: app.name});
-		if (name && name !== app.name)
-			open(`${parent}/${name}`);
+		if (names.length === 0)
+		{
+			api.window.showInformationMessage('There are no mods with code yet.');
+			return;
+		}
+
+		const name:string | undefined = await api.window.showQuickPick(names, {title: 'Switch Mod', placeHolder: app.hasFolder ? app.name : ''});
+		if (name)
+			await openMod(name);
 	});
 }
