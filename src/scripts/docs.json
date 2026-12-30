@@ -1,0 +1,3779 @@
+{
+	"functions": {
+		"makeLuaSprite": {
+			"args": "tag, ?image, ?x, ?y",
+			"text": "Creates a static sprite. If `image` is omitted or nil, creates an empty sprite (use `makeGraphic` to give it a rectangle).",
+			"params": {
+				"tag": "`String` Unique sprite identifier",
+				"image": "`String` Image path (no extension), resolved through `Paths.image` (optional)",
+				"x": "`Float` Initial X position (default 0)",
+				"y": "`Float` Initial Y position (default 0)"
+			},
+			"example": "makeLuaSprite('logo', 'menus/logo', 100, 50)\naddLuaSprite('logo')"
+		},
+		"makeAnimatedLuaSprite": {
+			"args": "tag, ?image, ?x, ?y, ?spriteType, ?swfMode, ?cacheOnLoad",
+			"text": "Creates an animated sprite from a sparrow/packer/aseprite atlas. Use `addAnimationByPrefix` etc. to define animations.",
+			"params": {
+				"tag": "`String` Unique sprite identifier",
+				"image": "`String` Image path (no extension) (optional)",
+				"x": "`Float` X position (default 0)",
+				"y": "`Float` Y position (default 0)",
+				"spriteType": "`String` `'auto'` (finds out itself), `'sparrow'`, `'packer'`, `'aseprite'` or `'texture'` (an Adobe Animate texture atlas folder) (default 'auto')",
+				"swfMode": "`Bool` SWF-style animation mode (default false)",
+				"cacheOnLoad": "`Bool` Cache frames on load (default false)"
+			},
+			"example": "makeAnimatedLuaSprite('bf', 'characters/bf', 400, 300, 'sparrow')\naddLuaSprite('bf')\naddAnimationByPrefix('bf', 'idle', 'BF idle dance', 24, true)"
+		},
+		"makeGraphic": {
+			"args": "obj, ?width, ?height, ?color",
+			"text": "Replaces the sprite's graphic with a solid-color rectangle. Useful for overlay boxes, bars, and placeholders.",
+			"params": {
+				"obj": "`String` Sprite tag",
+				"width": "`Int` Rectangle width (default 256)",
+				"height": "`Int` Rectangle height (default 256)",
+				"color": "`String` Fill color hex (`'RRGGBB'`) (default 'FFFFFF')"
+			},
+			"example": "makeLuaSprite('box')\nmakeGraphic('box', 200, 80, 'FF6699')\naddLuaSprite('box')"
+		},
+		"addLuaSprite": {
+			"args": "tag, ?front",
+			"text": "Adds a previously-created sprite to the state's draw list. Sprites are invisible until added.",
+			"params": {
+				"tag": "`String` Sprite tag to add to the display list",
+				"front": "`Bool` If true, adds to the front layer (default false)"
+			},
+			"example": "makeLuaSprite('bg', 'stages/field', 0, 0)\naddLuaSprite('bg')"
+		},
+		"removeLuaSprite": {
+			"args": "tag, ?destroy",
+			"text": "Removes a sprite from the display list. Optionally destroys it.",
+			"params": {
+				"tag": "`String` Sprite tag to remove",
+				"destroy": "`Bool` If true, also destroys the sprite (default true)"
+			},
+			"example": "removeLuaSprite('old_bg', true)"
+		},
+		"luaSpriteExists": {
+			"args": "tag",
+			"text": "Returns `true` if a sprite with the given tag has been created (regardless of whether it was added to the display list).",
+			"params": {
+				"tag": "`String` Sprite tag to check"
+			},
+			"returns": "Bool",
+			"example": "if luaSpriteExists('logo') then\n    print('logo exists')\nend"
+		},
+		"makeLuaBackdrop": {
+			"args": "tag, image, ?axes, ?spacingX, ?spacingY",
+			"text": "Creates an image that repeats forever.",
+			"params": {
+				"tag": "`String` Unique sprite identifier",
+				"image": "`String` Image path (no extension)",
+				"axes": "`String` Where it repeats: `'x'`, `'y'` or `'xy'` (default 'xy')",
+				"spacingX": "`Float` Space between two images (default 0)",
+				"spacingY": "`Float` Space between two images (default 0)"
+			},
+			"example": "makeLuaBackdrop('clouds', 'clouds', 'x')\naddLuaSprite('clouds')\nsetVelocity('clouds', 50)"
+		},
+		"setVelocity": {
+			"args": "obj, ?x, ?y",
+			"text": "Keeps an object moving.",
+			"params": {
+				"obj": "`String` Object to move",
+				"x": "`Float` Pixels per second (default 0)",
+				"y": "`Float` Pixels per second (default 0)"
+			},
+			"returns": "Bool — whether the object exists",
+			"example": "setVelocity('clouds', 50)"
+		},
+		"makeSkewedLuaSprite": {
+			"args": "tag, ?image, ?x, ?y, ?skewX, ?skewY",
+			"text": "Creates a sprite that can be slanted. Change it with its `skew.x` and `skew.y`.",
+			"params": {
+				"tag": "`String` Unique sprite identifier",
+				"image": "`String` Image path (no extension) (optional)",
+				"x": "`Float` X position (default 0)",
+				"y": "`Float` Y position (default 0)",
+				"skewX": "`Float` Slant in degrees (default 0)",
+				"skewY": "`Float` Slant in degrees (default 0)"
+			},
+			"example": "makeSkewedLuaSprite('floor', 'floor', 0, 500)\naddLuaSprite('floor')\ndoTweenX('slant', 'floor.skew', 30, 1, 'quadOut')"
+		},
+		"makeLuaTrail": {
+			"args": "tag, obj, ?length, ?delay, ?alpha, ?difference",
+			"text": "Puts a trail of ghosts behind a character or sprite. It shows at once, without `addLuaSprite`.",
+			"params": {
+				"tag": "`String` Unique trail identifier",
+				"obj": "`String` What gets the trail, like `'dad'`",
+				"length": "`Int` How many ghosts (default 4)",
+				"delay": "`Float` Seconds between two ghosts (default 0.1)",
+				"alpha": "`Float` Opacity of the first ghost (default 0.4)",
+				"difference": "`Float` How much less every next one has (default 0.05)"
+			},
+			"returns": "Bool — whether the object exists",
+			"example": "makeLuaTrail('dadTrail', 'dad')\n-- later\nremoveLuaSprite('dadTrail')"
+		},
+		"makeLuaVisualizer": {
+			"args": "tag, x, y, width, height, ?bars, ?color, ?sound",
+			"text": "Creates bars that move with the music. They get lower with the volume of the game, and with the one it has in the volume mixer of Windows and Linux, or of the device on macOS, iOS and Android.",
+			"params": {
+				"tag": "`String` Unique sprite identifier",
+				"x": "`Float` X position",
+				"y": "`Float` Y position",
+				"width": "`Float` Width of all bars together",
+				"height": "`Float` Height of a bar at full loudness",
+				"bars": "`Int` How many (default 16)",
+				"color": "`String` Color hex (default 'FFFFFF')",
+				"sound": "`String` Tag of a sound, or `'vocals'`. The music if left out (optional)"
+			},
+			"example": "makeLuaVisualizer('bars', 440, 500, 400, 120, 24, 'FFCC00')\nsetObjectCamera('bars', 'hud')\naddLuaSprite('bars', true)"
+		},
+		"setObjectCamera": {
+			"args": "obj, ?camera",
+			"text": "Assigns the sprite to a camera. Sprites default to the game camera.",
+			"params": {
+				"obj": "`String` Sprite tag",
+				"camera": "`String` Camera name: `'game'`, `'hud'`, `'other'`. Empty = game camera (default 'game')"
+			},
+			"example": "setObjectCamera('score_display', 'hud')"
+		},
+		"setBlendMode": {
+			"args": "obj, ?blend",
+			"text": "Sets the sprite's blend mode for compositing.",
+			"params": {
+				"obj": "`String` Sprite tag",
+				"blend": "`String` Blend mode: `'add'`, `'multiply'`, `'screen'`, etc. Empty resets to normal (default '')"
+			},
+			"example": "setBlendMode('glow_overlay', 'add')"
+		},
+		"setScrollFactor": {
+			"args": "obj, scrollX, scrollY",
+			"text": "Sets how strongly the sprite follows camera movement. `0` = screen-locked (HUD), `1` = full parallax.",
+			"params": {
+				"obj": "`String` Sprite tag",
+				"scrollX": "`Float` Horizontal scroll factor (default 1)",
+				"scrollY": "`Float` Vertical scroll factor (default 1)"
+			},
+			"example": "setScrollFactor('bg_sky', 0.1, 0.1)\nsetScrollFactor('hud_bar', 0, 0)"
+		},
+		"screenCenter": {
+			"args": "obj, ?pos",
+			"text": "Centers the sprite on screen. Without `pos`, centers on both axes.",
+			"params": {
+				"obj": "`String` Sprite tag",
+				"pos": "`String` Axis: `'x'`, `'y'`, or omitted for both (optional)"
+			},
+			"example": "screenCenter('logo')         -- both axes\nscreenCenter('logo', 'x')     -- horizontal only"
+		},
+		"setGraphicSize": {
+			"args": "obj, x, ?y, ?updateHitbox",
+			"text": "Sets the sprite's pixel dimensions directly.",
+			"params": {
+				"obj": "`String` Sprite tag",
+				"x": "`Int` Target width in pixels",
+				"y": "`Int` Target height, `0` keeps the proportions (default 0)",
+				"updateHitbox": "`Bool` Recalculate hitbox after resize (default true)"
+			},
+			"example": "setGraphicSize('logo', 320, 240, true)"
+		},
+		"scaleObject": {
+			"args": "obj, x, y, ?updateHitbox",
+			"text": "Scales the sprite by a multiplier. `1.0` = original size, `2.0` = double.",
+			"params": {
+				"obj": "`String` Sprite tag",
+				"x": "`Float` Horizontal scale multiplier",
+				"y": "`Float` Vertical scale multiplier",
+				"updateHitbox": "`Bool` Recalculate hitbox after scaling (default true)"
+			},
+			"example": "scaleObject('logo', 1.5, 1.5, true)"
+		},
+		"updateHitbox": {
+			"args": "obj",
+			"text": "Recalculates the sprite's hitbox to match its current scale/graphic size.",
+			"params": {
+				"obj": "`String` Sprite tag"
+			},
+			"example": "scaleObject('logo', 2.0, 2.0)\nupdateHitbox('logo')"
+		},
+		"updateHitboxFromGroup": {
+			"args": "group, index",
+			"text": "Updates the hitbox of a specific member within a sprite group.",
+			"params": {
+				"group": "`String` Group tag",
+				"index": "`Int` Member index within the group"
+			},
+			"example": "updateHitboxFromGroup('note_splashes', 3)"
+		},
+		"setObjectOrder": {
+			"args": "obj, position, ?group",
+			"text": "Moves the sprite to a specific draw order index. Lower indices are drawn first (behind).",
+			"params": {
+				"obj": "`String` Sprite tag",
+				"position": "`Int` Target draw index",
+				"group": "`String` Group to reorder within (optional)"
+			},
+			"example": "setObjectOrder('logo', 0)   -- draw first (back)\nsetObjectOrder('player', 10) -- draw later (front)"
+		},
+		"getObjectOrder": {
+			"args": "obj, ?group",
+			"text": "Returns the sprite's current draw order index.",
+			"params": {
+				"obj": "`String` Sprite tag",
+				"group": "`String` Group to look the object up in instead of the state (optional)"
+			},
+			"returns": "Int",
+			"example": "local order = getObjectOrder('logo')"
+		},
+		"objectsOverlap": {
+			"args": "obj1, obj2",
+			"text": "Returns `true` if the two sprites' hitboxes overlap.",
+			"params": {
+				"obj1": "`String` First sprite tag",
+				"obj2": "`String` Second sprite tag"
+			},
+			"returns": "Bool",
+			"example": "if objectsOverlap('cursor', 'button') then\n    print('hovering!')\nend"
+		},
+		"getMidpointX": {
+			"args": "variable",
+			"text": "Returns the X coordinate of the sprite's midpoint (center of the sprite's bounding box in world space).",
+			"params": {
+				"variable": "`String` Sprite tag"
+			},
+			"returns": "Float",
+			"example": "local mx = getMidpointX('player')"
+		},
+		"getMidpointY": {
+			"args": "variable",
+			"text": "Returns the Y coordinate of the sprite's midpoint.",
+			"params": {
+				"variable": "`String` Sprite tag"
+			},
+			"returns": "Float",
+			"example": "local my = getMidpointY('player')"
+		},
+		"getGraphicMidpointX": {
+			"args": "variable",
+			"text": "Returns the X coordinate of the graphic's midpoint (center of the texture, ignoring offsets).",
+			"params": {
+				"variable": "`String` Sprite tag"
+			},
+			"returns": "Float",
+			"example": "local gmx = getGraphicMidpointX('player')"
+		},
+		"getGraphicMidpointY": {
+			"args": "variable",
+			"text": "Returns the Y coordinate of the graphic's midpoint.",
+			"params": {
+				"variable": "`String` Sprite tag"
+			},
+			"returns": "Float",
+			"example": "local gmy = getGraphicMidpointY('player')"
+		},
+		"getScreenPositionX": {
+			"args": "variable, ?camera",
+			"text": "Returns the sprite's X position in screen coordinates for the given camera.",
+			"params": {
+				"variable": "`String` Sprite tag",
+				"camera": "`String` Camera name (`'game'`/`'hud'`) (optional)"
+			},
+			"returns": "Float",
+			"example": "local sx = getScreenPositionX('hud_element', 'hud')"
+		},
+		"getScreenPositionY": {
+			"args": "variable, ?camera",
+			"text": "Returns the sprite's Y position in screen coordinates for the given camera.",
+			"params": {
+				"variable": "`String` Sprite tag",
+				"camera": "`String` Camera name (optional)"
+			},
+			"returns": "Float",
+			"example": "local sy = getScreenPositionY('hud_element', 'hud')"
+		},
+		"getPixelColor": {
+			"args": "obj, x, y",
+			"text": "Returns the color of a specific pixel on the sprite's bitmap as an ARGB integer.",
+			"params": {
+				"obj": "`String` Sprite tag",
+				"x": "`Int` X coordinate within the sprite's bitmap",
+				"y": "`Int` Y coordinate within the sprite's bitmap"
+			},
+			"returns": "Int",
+			"example": "local col = getPixelColor('logo', 50, 30)"
+		},
+		"loadGraphic": {
+			"args": "variable, image, ?gridX, ?gridY",
+			"text": "Loads a new image onto an existing sprite, optionally splitting it into a grid of frames.",
+			"params": {
+				"variable": "`String` Sprite tag",
+				"image": "`String` Image path (no extension)",
+				"gridX": "`Int` Frame width for sprite sheet grid (default 0)",
+				"gridY": "`Int` Frame height for sprite sheet grid (default 0)"
+			},
+			"example": "loadGraphic('player', 'characters/bf_dance', 150, 150)"
+		},
+		"loadFrames": {
+			"args": "variable, image, ?spriteType",
+			"text": "Loads animated frames onto an existing sprite from an atlas.",
+			"params": {
+				"variable": "`String` Sprite tag",
+				"image": "`String` Image path (no extension)",
+				"spriteType": "`String` `'auto'` (finds out itself), `'sparrow'`, `'packer'`, `'aseprite'` or `'texture'` (an Adobe Animate texture atlas folder) (default 'auto')"
+			},
+			"example": "loadFrames('bf', 'characters/bf')"
+		},
+		"loadMultipleFrames": {
+			"args": "variable, images",
+			"text": "Gives a sprite the frames of several atlases at once.",
+			"params": {
+				"variable": "`String` Sprite tag",
+				"images": "`Table` Image paths (no extension)"
+			},
+			"example": "makeLuaSprite('dancer')\nloadMultipleFrames('dancer', {'dancer/idle', 'dancer/moves'})\naddAnimationByPrefix('dancer', 'idle', 'idle')"
+		},
+		"FlxColor": {
+			"args": "colorString",
+			"text": "Creates a FlxColor from string (alias for getColorFromString)",
+			"params": {}
+		},
+		"getColorFromName": {
+			"args": "colorString",
+			"text": "Creates color from string name",
+			"params": {}
+		},
+		"getColorFromString": {
+			"args": "colorString",
+			"text": "Creates color from string",
+			"params": {}
+		},
+		"getColorFromHex": {
+			"args": "hex",
+			"text": "Creates color from hex string (auto-prepends #)",
+			"params": {}
+		},
+		"stringStartsWith": {
+			"args": "str, prefix",
+			"text": "String starts with check",
+			"params": {}
+		},
+		"stringEndsWith": {
+			"args": "str, suffix",
+			"text": "String ends with check",
+			"params": {}
+		},
+		"stringSplit": {
+			"args": "str, delimiter",
+			"text": "Splits string into table",
+			"params": {}
+		},
+		"stringTrim": {
+			"args": "str",
+			"text": "Trims whitespace",
+			"params": {}
+		},
+		"getRandomInt": {
+			"args": "min, max, ?exclude",
+			"text": "Random integer",
+			"params": {}
+		},
+		"getRandomFloat": {
+			"args": "min, max, ?exclude",
+			"text": "Random float",
+			"params": {}
+		},
+		"getRandomBool": {
+			"args": "",
+			"text": "Random boolean",
+			"params": {}
+		},
+		"debugPrint": {
+			"args": "text, ?color",
+			"text": "Prints debug text to screen",
+			"params": {}
+		},
+		"addAnimationByPrefix": {
+			"args": "obj, name, prefix, ?framerate, ?loop",
+			"text": "Adds an animation by matching frame names that start with `prefix`. The standard sparrow-style method.",
+			"params": {
+				"obj": "`String` Sprite tag",
+				"name": "`String` Animation name (used with `playAnim`)",
+				"prefix": "`String` Frame prefix in the sparrow/packer XML",
+				"framerate": "`Int` Frames per second (default 24)",
+				"loop": "`Bool` Whether the animation loops (default true)"
+			},
+			"example": "addAnimationByPrefix('bf', 'idle', 'BF idle dance', 24, true)\naddAnimationByPrefix('bf', 'singUP', 'BF notes up', 24, false)"
+		},
+		"addAnimation": {
+			"args": "obj, name, frames, ?framerate, ?loop",
+			"text": "Adds an animation by specifying exact frame indices.",
+			"params": {
+				"obj": "`String` Sprite tag",
+				"name": "`String` Animation name",
+				"frames": "`Table or String` Frame indices, e.g. `{0,1,2,3}` or `'0,1,2,3'`",
+				"framerate": "`Int` Frames per second (default 24)",
+				"loop": "`Bool` Whether the animation loops (default true)"
+			},
+			"example": "addAnimation('bf', 'blink', {0, 1}, 4, false)"
+		},
+		"addAnimationByIndices": {
+			"args": "obj, name, prefix, indices, ?framerate, ?loop",
+			"text": "Adds an animation by prefix + comma-separated index string.",
+			"params": {
+				"obj": "`String` Sprite tag",
+				"name": "`String` Animation name",
+				"prefix": "`String` Frame prefix",
+				"indices": "`String or Table` Frame indices, e.g. `'0,2,4,6'` or `{0, 2, 4, 6}`",
+				"framerate": "`Int` FPS (default 24)",
+				"loop": "`Bool` Looping (default false)"
+			},
+			"example": "addAnimationByIndices('bf', 'dodge', 'BF dodge', '0,3,5', 12, false)"
+		},
+		"addAnimationBySymbol": {
+			"args": "obj, name, symbol, ?framerate, ?loop",
+			"text": "Adds an animation by flixel animate symbol (for animate-atlas sprites).",
+			"params": {
+				"obj": "`String` Sprite tag",
+				"name": "`String` Animation name",
+				"symbol": "`String` Symbol name from flixel animate atlas",
+				"framerate": "`Int` FPS (default 24)",
+				"loop": "`Bool` Looping (default true)"
+			},
+			"example": "addAnimationBySymbol('character', 'walk', 'walk_cycle', 12, true)"
+		},
+		"addAnimationBySymbolIndices": {
+			"args": "obj, name, symbol, indices, ?framerate, ?loop",
+			"text": "Adds an animation by symbol + specific frame indices.",
+			"params": {
+				"obj": "`String` Sprite tag",
+				"name": "`String` Animation name",
+				"symbol": "`String` Symbol name",
+				"indices": "`String` Comma-separated frame indices",
+				"framerate": "`Int` FPS (default 24)",
+				"loop": "`Bool` Looping (default true)"
+			},
+			"example": "addAnimationBySymbolIndices('character', 'jump', 'jump_anim', '0,2,5', 12, false)"
+		},
+		"addAnimationByFrameLabel": {
+			"args": "obj, name, label, ?framerate, ?loop",
+			"text": "Adds an animation by frame label (for labeled atlas frames).",
+			"params": {
+				"obj": "`String` Sprite tag",
+				"name": "`String` Animation name",
+				"label": "`String` Frame label from the atlas",
+				"framerate": "`Int` FPS (default 24)",
+				"loop": "`Bool` Looping (default true)"
+			},
+			"example": "addAnimationByFrameLabel('character', 'taunt', 'taunt_start', 12, false)"
+		},
+		"addAnimationByFrameLabelIndices": {
+			"args": "obj, name, label, indices, ?framerate, ?loop",
+			"text": "Adds an animation from specific frame indices inside a labeled atlas section (flixel animate atlases) — the index-picking variant of `addAnimationByFrameLabel`.",
+			"params": {
+				"obj": "`String` Sprite tag",
+				"name": "`String` Animation name",
+				"label": "`String` Frame label from the atlas",
+				"indices": "`String` Comma-separated frame indices within the label",
+				"framerate": "`Int` FPS (default 24)",
+				"loop": "`Bool` Looping (default true)"
+			},
+			"example": "addAnimationByFrameLabelIndices('character', 'wave', 'wave_loop', '0,1,2,3', 24, true)"
+		},
+		"playAnim": {
+			"args": "obj, name, ?forced, ?reverse, ?startFrame",
+			"text": "Plays a registered animation. If `forced` is false and the animation is already playing, it won't restart.",
+			"params": {
+				"obj": "`String` Sprite tag",
+				"name": "`String` Animation name to play",
+				"forced": "`Bool` Force restart even if already playing (default false)",
+				"reverse": "`Bool` Play in reverse (default false)",
+				"startFrame": "`Int` Frame index to start from (default 0)"
+			},
+			"example": "playAnim('bf', 'singUP', true)"
+		},
+		"addOffset": {
+			"args": "obj, anim, x, y",
+			"text": "Adds a positional offset to an animation. Useful for centering or adjusting specific animations without affecting the sprite's main position.",
+			"params": {
+				"obj": "`String` Sprite tag",
+				"anim": "`String` Animation name",
+				"x": "`Float` Horizontal offset in pixels",
+				"y": "`Float` Vertical offset in pixels"
+			},
+			"example": "addOffset('bf', 'singLEFT', -20, 0)"
+		},
+		"startTween": {
+			"args": "tag, vars, values, duration, ?options",
+			"text": "Generic tween for any numeric properties. The `options` table supports: `ease` (string), `type` (FlxTween type constant: PERSIST=1, LOOPING=2, PINGPONG=4, ONESHOT=8), `startDelay`, `loopDelay`, `onUpdate`, `onStart`, `onComplete` (functions).",
+			"params": {
+				"tag": "`String` Tween identifier (cancels previous with same tag)",
+				"vars": "`String` Sprite tag (or dotted path like `'logo.scale'`)",
+				"values": "`Table` Target values, e.g. `{alpha = 0, x = 100}`",
+				"duration": "`Float` Duration in seconds",
+				"options": "`Table` Optional: `{ease, type, startDelay, loopDelay, onUpdate, onStart, onComplete}` (optional)"
+			},
+			"example": "startTween('logoFade', 'logo', {alpha = 0}, 1.5, {ease = 'quadOut'})\nstartTween('spin', 'logo', {angle = 360}, 2.0, {type = 4})"
+		},
+		"doTweenX": {
+			"args": "tag, vars, value, duration, ease",
+			"text": "Tweens horizontal position.",
+			"params": {
+				"tag": "`String` Tween tag",
+				"vars": "`String` Sprite tag",
+				"value": "`Float` Target X position",
+				"duration": "`Float` Duration in seconds",
+				"ease": "`String` Ease name (default 'linear')"
+			},
+			"example": "doTweenX('slide', 'logo', 800, 2.0, 'cubeInOut')"
+		},
+		"doTweenY": {
+			"args": "tag, vars, value, duration, ease",
+			"text": "Tweens vertical position.",
+			"params": {
+				"tag": "`String` Tween tag",
+				"vars": "`String` Sprite tag",
+				"value": "`Float` Target Y position",
+				"duration": "`Float` Duration in seconds",
+				"ease": "`String` Ease name (default 'linear')"
+			},
+			"example": "doTweenY('drop', 'box', 600, 1.0, 'bounceOut')"
+		},
+		"doTweenAngle": {
+			"args": "tag, vars, value, duration, ease",
+			"text": "Tweens rotation angle.",
+			"params": {
+				"tag": "`String` Tween tag",
+				"vars": "`String` Sprite tag",
+				"value": "`Float` Target rotation in degrees",
+				"duration": "`Float` Duration in seconds",
+				"ease": "`String` Ease name (default 'linear')"
+			},
+			"example": "doTweenAngle('spin', 'logo', 90, 0.4, 'quadOut')"
+		},
+		"doTweenAlpha": {
+			"args": "tag, vars, value, duration, ease",
+			"text": "Tweens transparency.",
+			"params": {
+				"tag": "`String` Tween tag",
+				"vars": "`String` Sprite tag",
+				"value": "`Float` Target alpha (0–1)",
+				"duration": "`Float` Duration in seconds",
+				"ease": "`String` Ease name (default 'linear')"
+			},
+			"example": "doTweenAlpha('fade', 'box', 0.25, 1.5, 'quadOut')"
+		},
+		"doTweenZoom": {
+			"args": "tag, vars, value, duration, ease",
+			"text": "Tweens the zoom of a camera or sprite.",
+			"params": {
+				"tag": "`String` Tween tag",
+				"vars": "`String` Camera or object tag",
+				"value": "`Float` Target zoom level",
+				"duration": "`Float` Duration in seconds",
+				"ease": "`String` Ease name (default 'linear')"
+			},
+			"example": "doTweenZoom('camZoom', 'camGame', 1.5, 0.5, 'cubeOut')"
+		},
+		"doTweenColor": {
+			"args": "tag, vars, targetColor, duration, ease",
+			"text": "Tweens the sprite's color tint.",
+			"params": {
+				"tag": "`String` Tween tag",
+				"vars": "`String` Sprite tag",
+				"targetColor": "`String` Target hex color (`'RRGGBB'`)",
+				"duration": "`Float` Duration in seconds",
+				"ease": "`String` Ease name (default 'linear')"
+			},
+			"example": "doTweenColor('recolor', 'box', '00FFAA', 2.5, 'sineInOut')"
+		},
+		"cancelTween": {
+			"args": "tag",
+			"text": "Cancels an active tween by its tag.",
+			"params": {
+				"tag": "`String` Tween tag to cancel"
+			},
+			"example": "cancelTween('spin')"
+		},
+		"noteTweenX": {
+			"args": "tag, note, value, duration, ease",
+			"text": "Tweens the X position of a strum line.",
+			"params": {
+				"tag": "`String` Tween tag",
+				"note": "`Int` Strum index (0–3)",
+				"value": "`Float` Target X position",
+				"duration": "`Float` Duration in seconds",
+				"ease": "`String` Ease name (default 'linear')"
+			},
+			"example": "noteTweenX('slideLeft', 0, -100, 0.5, 'quadOut')"
+		},
+		"noteTweenY": {
+			"args": "tag, note, value, duration, ease",
+			"text": "Tweens the Y position of a strum line.",
+			"params": {
+				"tag": "`String` Tween tag",
+				"note": "`Int` Strum index (0–3)",
+				"value": "`Float` Target Y position",
+				"duration": "`Float` Duration in seconds",
+				"ease": "`String` Ease name (default 'linear')"
+			},
+			"example": "noteTweenY('raiseUp', 1, -50, 0.3, 'backOut')"
+		},
+		"noteTweenAngle": {
+			"args": "tag, note, value, duration, ease",
+			"text": "Tweens the rotation angle of a strum line.",
+			"params": {
+				"tag": "`String` Tween tag",
+				"note": "`Int` Strum index (0–3)",
+				"value": "`Float` Target rotation in degrees",
+				"duration": "`Float` Duration in seconds",
+				"ease": "`String` Ease name (default 'linear')"
+			},
+			"example": "noteTweenAngle('spinStrum', 2, 180, 1.0, 'elasticOut')"
+		},
+		"noteTweenAlpha": {
+			"args": "tag, note, value, duration, ease",
+			"text": "Tweens the alpha of a strum line.",
+			"params": {
+				"tag": "`String` Tween tag",
+				"note": "`Int` Strum index (0–3)",
+				"value": "`Float` Target alpha (0–1)",
+				"duration": "`Float` Duration in seconds",
+				"ease": "`String` Ease name (default 'linear')"
+			},
+			"example": "noteTweenAlpha('hideStrum', 3, 0, 0.4, 'quadOut')"
+		},
+		"noteTweenDirection": {
+			"args": "tag, note, value, duration, ease",
+			"text": "Tweens the direction angle of a strum line.",
+			"params": {
+				"tag": "`String` Tween tag",
+				"note": "`Int` Strum index (0–3)",
+				"value": "`Float` Target direction angle",
+				"duration": "`Float` Duration in seconds",
+				"ease": "`String` Ease name (default 'linear')"
+			},
+			"example": "noteTweenDirection('rotateDir', 1, 90, 0.5, 'sineOut')"
+		},
+		"makeLuaText": {
+			"args": "tag, ?text, ?width, ?x, ?y",
+			"text": "Creates a text object. Text is not visible until `addLuaText` is called.",
+			"params": {
+				"tag": "`String` Unique text identifier",
+				"text": "`String` Text content to display (default '')",
+				"width": "`Int` Field width in pixels (`0` = auto-size) (default 0)",
+				"x": "`Float` X position (default 0)",
+				"y": "`Float` Y position (default 0)"
+			},
+			"example": "makeLuaText('title', 'Hello World!', 0, 100, 50)\naddLuaText('title')"
+		},
+		"addLuaText": {
+			"args": "tag",
+			"text": "Adds a previously-created text object to the state's draw list.",
+			"params": {
+				"tag": "`String` Text tag to add to the display list"
+			},
+			"example": "addLuaText('title')"
+		},
+		"removeLuaText": {
+			"args": "tag, ?destroy",
+			"text": "Removes a text object from the display list. Optionally destroys it.",
+			"params": {
+				"tag": "`String` Text tag to remove",
+				"destroy": "`Bool` If true, also destroys the text object (default true)"
+			},
+			"example": "removeLuaText('old_label', true)"
+		},
+		"makeLuaTypeText": {
+			"args": "tag, ?text, ?width, ?x, ?y",
+			"text": "Creates a text to be typed. It stays empty until `startTypeText`.",
+			"params": {
+				"tag": "`String` Unique text identifier",
+				"text": "`String` What it will say (default '')",
+				"width": "`Int` Field width in pixels (`0` = auto-size) (default 0)",
+				"x": "`Float` X position (default 0)",
+				"y": "`Float` Y position (default 0)"
+			},
+			"example": "makeLuaTypeText('line', 'Hello there!', 500, 100, 100)\naddLuaText('line')\nstartTypeText('line', 0.05, 'pixelText')"
+		},
+		"startTypeText": {
+			"args": "tag, ?delay, ?sound",
+			"text": "Types the text from its start.",
+			"params": {
+				"tag": "`String` Text tag",
+				"delay": "`Float` Seconds per letter (default 0.04)",
+				"sound": "`String` Sound for every letter (optional)"
+			},
+			"returns": "Bool — whether the text exists",
+			"example": "startTypeText('line', 0.05)"
+		},
+		"resetTypeText": {
+			"args": "tag, text",
+			"text": "Empties it and sets what it types next.",
+			"params": {
+				"tag": "`String` Text tag",
+				"text": "`String` New text"
+			},
+			"returns": "Bool — whether the text exists",
+			"example": "resetTypeText('line', 'And goodbye!')\nstartTypeText('line')"
+		},
+		"skipTypeText": {
+			"args": "tag",
+			"text": "Shows the rest at once.",
+			"params": {
+				"tag": "`String` Text tag"
+			},
+			"returns": "Bool — whether the text exists",
+			"example": "skipTypeText('line')"
+		},
+		"luaTextExists": {
+			"args": "tag",
+			"text": "Returns `true` if a text object with the given tag has been created.",
+			"params": {
+				"tag": "`String` Text tag to check"
+			},
+			"returns": "Bool",
+			"example": "if luaTextExists('score') then\n    setTextString('score', '1000')\nend"
+		},
+		"setTextString": {
+			"args": "tag, text",
+			"text": "Replaces the displayed text content.",
+			"params": {
+				"tag": "`String` Text tag",
+				"text": "`String` New text content"
+			},
+			"example": "setTextString('label', 'Score: ' .. score)"
+		},
+		"setTextSize": {
+			"args": "tag, size",
+			"text": "Sets the font size.",
+			"params": {
+				"tag": "`String` Text tag",
+				"size": "`Int` Font size in points"
+			},
+			"example": "setTextSize('title', 32)"
+		},
+		"setTextWidth": {
+			"args": "tag, width",
+			"text": "Sets the text field width. Use `0` for auto-size.",
+			"params": {
+				"tag": "`String` Text tag",
+				"width": "`Int` Field width in pixels"
+			},
+			"example": "setTextWidth('description', 400)"
+		},
+		"setTextHeight": {
+			"args": "tag, height",
+			"text": "Sets the text field height.",
+			"params": {
+				"tag": "`String` Text tag",
+				"height": "`Int` Field height in pixels"
+			},
+			"example": "setTextHeight('panel', 200)"
+		},
+		"setTextAutoSize": {
+			"args": "tag, value",
+			"text": "Enables or disables automatic width/height based on text content.",
+			"params": {
+				"tag": "`String` Text tag",
+				"value": "`Bool` Auto-size enabled?"
+			},
+			"example": "setTextAutoSize('title', true)"
+		},
+		"setTextBorder": {
+			"args": "tag, size, color, ?style",
+			"text": "Sets the text border style, thickness, and color.",
+			"params": {
+				"tag": "`String` Text tag",
+				"size": "`Float` Border thickness",
+				"color": "`String` Border color hex (`'RRGGBB'`)",
+				"style": "`String` `'outline'`, `'shadow'`, `'outline_fast'`, `'none'` (default 'outline')"
+			},
+			"example": "setTextBorder('title', 2, '000000', 'outline')"
+		},
+		"setTextColor": {
+			"args": "tag, color",
+			"text": "Sets the text fill color.",
+			"params": {
+				"tag": "`String` Text tag",
+				"color": "`String` Text color hex (`'RRGGBB'`)"
+			},
+			"example": "setTextColor('title', 'FF6699')"
+		},
+		"setTextFont": {
+			"args": "tag, newFont",
+			"text": "Sets the text font.",
+			"params": {
+				"tag": "`String` Text tag",
+				"newFont": "`String` Font name or path (resolved through `Paths.font`)"
+			},
+			"example": "setTextFont('title', 'vcr')"
+		},
+		"setTextItalic": {
+			"args": "tag, italic",
+			"text": "Toggles italic text styling.",
+			"params": {
+				"tag": "`String` Text tag",
+				"italic": "`Bool` Enable italic style"
+			},
+			"example": "setTextItalic('quote', true)"
+		},
+		"setTextAlignment": {
+			"args": "tag, ?alignment",
+			"text": "Sets the text alignment.",
+			"params": {
+				"tag": "`String` Text tag",
+				"alignment": "`String` `'left'`, `'center'`, `'right'` (default 'left')"
+			},
+			"example": "setTextAlignment('title', 'center')"
+		},
+		"getTextString": {
+			"args": "tag",
+			"text": "Returns the current text content.",
+			"params": {
+				"tag": "`String` Text tag"
+			},
+			"returns": "String",
+			"example": "local content = getTextString('label')"
+		},
+		"getTextSize": {
+			"args": "tag",
+			"text": "Returns the current font size.",
+			"params": {
+				"tag": "`String` Text tag"
+			},
+			"returns": "Int",
+			"example": "local size = getTextSize('title')"
+		},
+		"getTextFont": {
+			"args": "tag",
+			"text": "Returns the current font name.",
+			"params": {
+				"tag": "`String` Text tag"
+			},
+			"returns": "String",
+			"example": "local font = getTextFont('title')"
+		},
+		"getTextWidth": {
+			"args": "tag",
+			"text": "Returns the current text field width.",
+			"params": {
+				"tag": "`String` Text tag"
+			},
+			"returns": "Int",
+			"example": "local w = getTextWidth('panel')"
+		},
+		"keyJustPressed": {
+			"args": "name",
+			"text": "Returns `true` on the frame a game key is first pressed.",
+			"params": {
+				"name": "`String` Game key name: `'left'`, `'down'`, `'up'`, `'right'`, `'accept'`, `'back'`, `'pause'`, `'reset'`"
+			},
+			"returns": "Bool",
+			"example": "if keyJustPressed('space') then\n    print('jump!')\nend"
+		},
+		"keyPressed": {
+			"args": "name",
+			"text": "Returns `true` while a game key is held down.",
+			"params": {
+				"name": "`String` Game key name"
+			},
+			"returns": "Bool",
+			"example": "if keyPressed('left') then\n    moveLeft()\nend"
+		},
+		"keyReleased": {
+			"args": "name",
+			"text": "Returns `true` on the frame a game key is released.",
+			"params": {
+				"name": "`String` Game key name"
+			},
+			"returns": "Bool",
+			"example": "if keyReleased('accept') then\n    confirm()\nend"
+		},
+		"keyboardJustPressed": {
+			"args": "name",
+			"text": "Returns `true` on the frame a physical key is pressed.",
+			"params": {
+				"name": "`String` FlxKey name: `'SPACE'`, `'A'`, `'F1'`, etc."
+			},
+			"returns": "Bool",
+			"example": "if keyboardJustPressed('ESCAPE') then\n    openPauseMenu()\nend"
+		},
+		"keyboardPressed": {
+			"args": "name",
+			"text": "Returns `true` while a physical key is held.",
+			"params": {
+				"name": "`String` FlxKey name"
+			},
+			"returns": "Bool",
+			"example": "if keyboardPressed('SHIFT') then\n    sprint()\nend"
+		},
+		"keyboardReleased": {
+			"args": "name",
+			"text": "Returns `true` on the frame a physical key is released.",
+			"params": {
+				"name": "`String` FlxKey name"
+			},
+			"returns": "Bool",
+			"example": "if keyboardReleased('SHIFT') then\n    stopSprinting()\nend"
+		},
+		"mouseClicked": {
+			"args": "?button",
+			"text": "Returns `true` on the frame a mouse button is clicked.",
+			"params": {
+				"button": "`String` `'left'`, `'middle'`, `'right'` (default 'left')"
+			},
+			"returns": "Bool",
+			"example": "if mouseClicked('left') then\n    print('clicked!')\nend"
+		},
+		"mousePressed": {
+			"args": "?button",
+			"text": "Returns `true` while a mouse button is held.",
+			"params": {
+				"button": "`String` `'left'`, `'middle'`, `'right'` (default 'left')"
+			},
+			"returns": "Bool",
+			"example": "if mousePressed('left') then\n    dragObject()\nend"
+		},
+		"mouseReleased": {
+			"args": "?button",
+			"text": "Returns `true` on the frame a mouse button is released.",
+			"params": {
+				"button": "`String` `'left'`, `'middle'`, `'right'` (default 'left')"
+			},
+			"returns": "Bool",
+			"example": "if mouseReleased('left') then\n    dropObject()\nend"
+		},
+		"getMouseX": {
+			"args": "?camera",
+			"text": "Returns the mouse's X position in world coordinates for the given camera.",
+			"params": {
+				"camera": "`String` Camera name: `'game'`, `'hud'`, `'other'` (optional)"
+			},
+			"returns": "Float",
+			"example": "local mx = getMouseX('game')"
+		},
+		"getMouseY": {
+			"args": "?camera",
+			"text": "Returns the mouse's Y position in world coordinates for the given camera.",
+			"params": {
+				"camera": "`String` Camera name: `'game'`, `'hud'`, `'other'` (optional)"
+			},
+			"returns": "Float",
+			"example": "local my = getMouseY('game')"
+		},
+		"gamepadJustPressed": {
+			"args": "id, name",
+			"text": "Returns `true` on the frame a specific gamepad's button is pressed.",
+			"params": {
+				"id": "`Int` Gamepad ID (0-based)",
+				"name": "`String` Button name"
+			},
+			"returns": "Bool",
+			"example": "if gamepadJustPressed(0, 'A') then\n    print('jump!')\nend"
+		},
+		"gamepadPressed": {
+			"args": "id, name",
+			"text": "Returns `true` while a specific gamepad's button is held.",
+			"params": {
+				"id": "`Int` Gamepad ID",
+				"name": "`String` Button name"
+			},
+			"returns": "Bool",
+			"example": "if gamepadPressed(0, 'LEFT_SHOULDER') then\n    sprint()\nend"
+		},
+		"gamepadReleased": {
+			"args": "id, name",
+			"text": "Returns `true` on the frame a specific gamepad's button is released.",
+			"params": {
+				"id": "`Int` Gamepad ID",
+				"name": "`String` Button name"
+			},
+			"returns": "Bool",
+			"example": "if gamepadReleased(0, 'A') then\n    stopJump()\nend"
+		},
+		"anyGamepadJustPressed": {
+			"args": "name",
+			"text": "Returns `true` when any connected gamepad's button is pressed.",
+			"params": {
+				"name": "`String` Button name"
+			},
+			"returns": "Bool",
+			"example": "if anyGamepadJustPressed('START') then\n    pauseGame()\nend"
+		},
+		"anyGamepadPressed": {
+			"args": "name",
+			"text": "Returns `true` while any connected gamepad's button is held.",
+			"params": {
+				"name": "`String` Button name"
+			},
+			"returns": "Bool",
+			"example": "if anyGamepadPressed('RIGHT_TRIGGER') then\n    turbo()\nend"
+		},
+		"anyGamepadReleased": {
+			"args": "name",
+			"text": "Returns `true` when any connected gamepad's button is released.",
+			"params": {
+				"name": "`String` Button name"
+			},
+			"returns": "Bool",
+			"example": "if anyGamepadReleased('RIGHT_TRIGGER') then\n    stopTurbo()\nend"
+		},
+		"gamepadAnalogX": {
+			"args": "id, ?leftStick",
+			"text": "Returns the X-axis value of a gamepad's analog stick (-1 to 1).",
+			"params": {
+				"id": "`Int` Gamepad ID",
+				"leftStick": "`Bool` `true` for left stick, `false` for right stick (default true)"
+			},
+			"returns": "Float",
+			"example": "local dx = gamepadAnalogX(0)      -- left stick X\nlocal rx = gamepadAnalogX(0, false) -- right stick X"
+		},
+		"gamepadAnalogY": {
+			"args": "id, ?leftStick",
+			"text": "Returns the Y-axis value of a gamepad's analog stick (-1 to 1).",
+			"params": {
+				"id": "`Int` Gamepad ID",
+				"leftStick": "`Bool` `true` for left stick, `false` for right stick (default true)"
+			},
+			"returns": "Float",
+			"example": "local dy = gamepadAnalogY(0)      -- left stick Y\nlocal ry = gamepadAnalogY(0, false) -- right stick Y"
+		},
+		"startCountdown": {
+			"args": "",
+			"text": "Starts the countdown before the song begins. Usually called from `onCreate` or after a pre-song cutscene finishes.",
+			"params": {},
+			"example": "function onCreate()\n    startCountdown()\nend"
+		},
+		"endSong": {
+			"args": "",
+			"text": "Ends the current song and transitions out. Can be prevented by returning `Function_Stop` from `onEndSong`.",
+			"params": {},
+			"example": "function onEndSong()\n    if score < 10000 then\n        return Function_Stop\n    end\nend"
+		},
+		"restartSong": {
+			"args": "?skipTransition",
+			"text": "Restarts the current song from the beginning.",
+			"params": {
+				"skipTransition": "`Bool` Skip the transition animation (default false)"
+			},
+			"example": "restartSong()  -- full restart\nrestartSong(true)  -- instant restart"
+		},
+		"exitSong": {
+			"args": "?skipTransition",
+			"text": "Exits to the Freeplay or Story Menu.",
+			"params": {
+				"skipTransition": "`Bool` Skip the transition animation (default false)"
+			},
+			"example": "exitSong()"
+		},
+		"loadSong": {
+			"args": "?name, ?difficultyNum",
+			"text": "Loads a song chart and switches to PlayState for that song.",
+			"params": {
+				"name": "`String` Song name (optional)",
+				"difficultyNum": "`Int` Difficulty index (0=Easy,1=Normal,2=Hard) (optional)"
+			},
+			"example": "loadSong('bopeebo', 1)  -- load bopeebo on Normal"
+		},
+		"getSongPosition": {
+			"args": "",
+			"text": "Returns the current song playback position in milliseconds.",
+			"params": {},
+			"returns": "Float",
+			"example": "local pos = getSongPosition()\nprint('current ms:', pos)"
+		},
+		"triggerEvent": {
+			"args": "name, ?value1, ?value2",
+			"text": "Fires a chart event as if it were encountered in the timeline. All scripts receive the `onEvent` callback.",
+			"params": {
+				"name": "`String` Event name",
+				"value1": "`String` First event parameter (default '')",
+				"value2": "`String` Second event parameter (default '')"
+			},
+			"example": "triggerEvent('Focus Camera', 'dad', '0.5')"
+		},
+		"setSongTime": {
+			"args": "time",
+			"text": "Jumps to a position in the song.",
+			"params": {
+				"time": "`Float` Position in milliseconds"
+			},
+			"example": "setSongTime(30000)"
+		},
+		"changeNoteSkin": {
+			"args": "player, skin",
+			"text": "Changes the note skin of one side during the song.",
+			"params": {
+				"player": "`Bool` `true` for the player, `false` for the opponent",
+				"skin": "`String` Image path of the skin"
+			},
+			"example": "changeNoteSkin(false, 'noteSkins/NOTE_assets-chip')"
+		},
+		"updateScoreText": {
+			"args": "",
+			"text": "Updates the score text now.",
+			"params": {},
+			"example": "setScore(1000)\nupdateScoreText()"
+		},
+		"setHealthBarColors": {
+			"args": "left, right",
+			"text": "Changes the health bar gradient colors.",
+			"params": {
+				"left": "`String` Left (opponent) health bar hex color",
+				"right": "`String` Right (player) health bar hex color"
+			},
+			"example": "setHealthBarColors('FF0000', '00FF00')"
+		},
+		"setTimeBarColors": {
+			"args": "left, right",
+			"text": "Changes the time bar gradient colors.",
+			"params": {
+				"left": "`String` Time bar left color hex",
+				"right": "`String` Time bar right color hex"
+			},
+			"example": "setTimeBarColors('FFFFFF', 'AAAAAA')"
+		},
+		"startDialogue": {
+			"args": "dialogueFile, ?music",
+			"text": "Starts a dialogue cutscene from a JSON dialogue file.",
+			"params": {
+				"dialogueFile": "`String` JSON dialogue file path (no extension)",
+				"music": "`String` Background music for the dialogue (optional)"
+			},
+			"example": "startDialogue('data/dialogue/intro', 'dialogueMusic')"
+		},
+		"startVideo": {
+			"args": "videoFile, ?canSkip, ?forMidSong, ?shouldLoop, ?playOnLoad",
+			"text": "Plays a video cutscene. Use `forMidSong = true` for videos that play in the middle of a song.",
+			"params": {
+				"videoFile": "`String` Video file path (no extension)",
+				"canSkip": "`Bool` Whether the player can skip the video (default true)",
+				"forMidSong": "`Bool` Whether this is a mid-song cutscene (default false)",
+				"shouldLoop": "`Bool` Loop the video playback (default false)",
+				"playOnLoad": "`Bool` Start playing as soon as the video loads (default true)"
+			},
+			"example": "startVideo('videos/intro', true)"
+		},
+		"runTimer": {
+			"args": "tag, time, ?loops",
+			"text": "Starts a named timer. When it fires, `onTimerCompleted(tag, loops, left)` is called on all scripts. Re-using a tag cancels the previous timer first.",
+			"params": {
+				"tag": "`String` Timer identifier (cancels previous with same tag)",
+				"time": "`Float` Delay in seconds before firing",
+				"loops": "`Int` Number of times to fire. `0` = infinite (default 1)"
+			},
+			"example": "runTimer('intro', 3.0)                       -- one-shot 3s timer\nrunTimer('rapid', 0.25, 8)                  -- 8 ticks, 0.25s apart\nrunTimer('pulse', 0.5, 0)                   -- infinite (0 = forever)\n\nfunction onTimerCompleted(tag, loops, left)\n    print(tag .. ' fired, ' .. left .. ' remaining')\nend"
+		},
+		"cancelTimer": {
+			"args": "tag",
+			"text": "Cancels a named timer. If the timer no longer exists, does nothing.",
+			"params": {
+				"tag": "`String` Timer tag to cancel"
+			},
+			"example": "cancelTimer('rapid')"
+		},
+		"getProperty": {
+			"args": "variable, ?allowMaps",
+			"text": "Reads a property from the current state by name. Dotted paths walk into nested objects via reflection.",
+			"params": {
+				"variable": "`String` Property name or dotted path (e.g. `'boyfriend.x'`)",
+				"allowMaps": "`Bool` Allow indexing into `Map` fields (default false)"
+			},
+			"returns": "Dynamic",
+			"example": "local x = getProperty('boyfriend.x')\nlocal hp = getProperty('health')"
+		},
+		"setProperty": {
+			"args": "variable, value, ?allowMaps, ?allowInstances",
+			"text": "Writes a property on the current state by name. Dotted paths walk into nested objects.",
+			"params": {
+				"variable": "`String` Property name or dotted path",
+				"value": "`Dynamic` New value",
+				"allowMaps": "`Bool` Allow indexing into `Map` fields (default false)",
+				"allowInstances": "`Bool` The value is an object from `instanceArg` (default false)"
+			},
+			"returns": "Dynamic — the value that was set",
+			"example": "setProperty('boyfriend.x', 770)\nsetProperty('health', 2)"
+		},
+		"getPropertyFromClass": {
+			"args": "classVar, variable, ?allowMaps",
+			"text": "Reads a static field from a Haxe class. `'ClientPrefs'` fields are read from `ClientPrefs.data` automatically.",
+			"params": {
+				"classVar": "`String` Class name. The package can be left out for the engine's own classes, like `'PlayState'`, and settings work as `'ClientPrefs', 'downScroll'`",
+				"variable": "`String` Static field name or dotted path",
+				"allowMaps": "`Bool` Allow `Map` indexing (default false)"
+			},
+			"returns": "Dynamic",
+			"example": "local down = getPropertyFromClass('ClientPrefs', 'downScroll')\nlocal beat = getPropertyFromClass('Conductor', 'curBeat')"
+		},
+		"setPropertyFromClass": {
+			"args": "classVar, variable, value, ?allowMaps, ?allowInstances",
+			"text": "Writes a static field on a Haxe class.",
+			"params": {
+				"classVar": "`String` Class name (short names auto-resolved)",
+				"variable": "`String` Static field name or dotted path",
+				"value": "`Dynamic` New value",
+				"allowMaps": "`Bool` Allow `Map` indexing (default false)",
+				"allowInstances": "`Bool` The value is an object from `instanceArg` (default false)"
+			},
+			"returns": "Dynamic — the value that was set",
+			"example": "setPropertyFromClass('GameOverSubstate', 'characterName', 'bf-dead')"
+		},
+		"getPropertyFromGroup": {
+			"args": "obj, index, variable, ?allowMaps",
+			"text": "Reads a property from a single member of a group or array (e.g. a note or a strum).",
+			"params": {
+				"obj": "`String` Group or array name (dotted paths allowed)",
+				"index": "`Int` Member index within the group/array",
+				"variable": "`Dynamic` Field name (String) — or an Int to index a nested array",
+				"allowMaps": "`Bool` Allow `Map` indexing (default false)"
+			},
+			"returns": "Dynamic",
+			"example": "local x = getPropertyFromGroup('strumLineNotes', 0, 'x')"
+		},
+		"setPropertyFromGroup": {
+			"args": "obj, index, variable, value, ?allowMaps, ?allowInstances",
+			"text": "Writes a property on a single member of a group or array.",
+			"params": {
+				"obj": "`String` Group or array name",
+				"index": "`Int` Member index",
+				"variable": "`Dynamic` Field name (String) or Int array index",
+				"value": "`Dynamic` New value",
+				"allowMaps": "`Bool` Allow `Map` indexing (default false)",
+				"allowInstances": "`Bool` The value is an object from `instanceArg` (default false)"
+			},
+			"returns": "Dynamic — the value that was set",
+			"example": "setPropertyFromGroup('strumLineNotes', 0, 'x', 100)"
+		},
+		"addToGroup": {
+			"args": "group, tag, ?index",
+			"text": "Adds an existing object into a group or array. Appends by default, or inserts at `index`.",
+			"params": {
+				"group": "`String` Target group or array field on the state. The special names `'comboGroup'`, `'uiGroup'`, `'noteGroup'` add directly to the PlayState",
+				"tag": "`String` Tag of an existing sprite/object to add",
+				"index": "`Int` Insert position; `-1` appends to the end (default -1)"
+			},
+			"example": "makeLuaSprite('star', 'star', 0, 0)\naddToGroup('myGroup', 'star')"
+		},
+		"removeFromGroup": {
+			"args": "obj, ?index, ?tag, ?destroy",
+			"text": "Removes the member at `index` from a group or array. By default the removed object is destroyed.",
+			"params": {
+				"obj": "`String` Group or array name",
+				"index": "`Int` Member index to remove (default -1)",
+				"tag": "`String` Remove the object with this tag instead of the index. `true` here keeps the object, as in older versions (optional)",
+				"destroy": "`Bool` Also destroy it (default true)"
+			},
+			"example": "removeFromGroup('notes', 0)"
+		},
+		"callMethod": {
+			"args": "funcToRun, ?args",
+			"text": "Calls a method on the current state via reflection.",
+			"params": {
+				"funcToRun": "`String` Method name or dotted path on the current state",
+				"args": "`Array` Arguments to pass. Use `instanceArg` to pass object references (optional)"
+			},
+			"returns": "Dynamic — the method's return value",
+			"example": "callMethod('moveCameraToOpponent')\ncallMethod('boyfriend.playAnim', {'hey', true})"
+		},
+		"callMethodFromClass": {
+			"args": "className, funcToRun, ?args",
+			"text": "Calls a static method on a Haxe class via reflection.",
+			"params": {
+				"className": "`String` Full class path",
+				"funcToRun": "`String` Static method name or dotted path",
+				"args": "`Array` Arguments to pass (optional)"
+			},
+			"returns": "Dynamic — the method's return value",
+			"example": "local p = callMethodFromClass('backend.Paths', 'image', {'logo'})"
+		},
+		"createInstance": {
+			"args": "variableToSave, className, ?args",
+			"text": "Instantiates a Haxe class at runtime and stores it in script variables under `variableToSave`. Use `addInstance` to put it on screen.",
+			"params": {
+				"variableToSave": "`String` Variable name to store the new object under (dots are stripped)",
+				"className": "`String` Full class path to instantiate",
+				"args": "`Array` Constructor arguments (optional)"
+			},
+			"returns": "Bool — `true` if created",
+			"example": "createInstance('ring', 'flixel.FlxSprite', {100, 200})\naddInstance('ring')"
+		},
+		"addInstance": {
+			"args": "objectName, ?inFront",
+			"text": "Adds a runtime-created instance to the current state. In PlayState, objects are inserted behind the characters unless `inFront` is true.",
+			"params": {
+				"objectName": "`String` Name of a variable created with `createInstance`",
+				"inFront": "`Bool` Add in front of characters instead of behind them (default false)"
+			},
+			"example": "addInstance('ring', true)"
+		},
+		"instanceArg": {
+			"args": "instanceName, ?className",
+			"text": "Wraps an existing object so it can be passed as an argument to `callMethod`, `callMethodFromClass`, or `createInstance` (which otherwise only accept primitive args).",
+			"params": {
+				"instanceName": "`String` Variable/object name to reference",
+				"className": "`String` Class to resolve the name on instead of the state (optional)"
+			},
+			"returns": "String — a reference token understood by callMethod/createInstance",
+			"example": "callMethod('add', {instanceArg('mySprite')})"
+		},
+		"playMusic": {
+			"args": "sound, ?volume, ?loop",
+			"text": "Replaces the current music with a track from the `music/` folder.",
+			"params": {
+				"sound": "`String` Music file path under `music/` (no extension)",
+				"volume": "`Float` Start volume 0–1 (default 1)",
+				"loop": "`Bool` Loop the track (default false)"
+			},
+			"example": "playMusic('breakfast', 1, true)"
+		},
+		"playSound": {
+			"args": "sound, ?volume, ?tag, ?loop",
+			"text": "Plays a sound effect. Without a tag it's fire-and-forget; with a tag it can be stopped, paused, faded, or queried. Re-using a tag stops the previous sound first.",
+			"params": {
+				"sound": "`String` Sound file path under `sounds/` (no extension)",
+				"volume": "`Float` Volume 0–1 (default 1)",
+				"tag": "`String` Tag to track the sound; fires `onSoundFinished(tag)` when it ends and lets you control it later (optional)",
+				"loop": "`Bool` Play it again and again (default false)"
+			},
+			"example": "playSound('cancelMenu', 0.8)\nplaySound('confirm', 1, 'sfx_confirm')"
+		},
+		"stopSound": {
+			"args": "tag",
+			"text": "Stops and frees a tagged sound.",
+			"params": {
+				"tag": "`String` Tag of the sound to stop"
+			},
+			"example": "stopSound('sfx_confirm')"
+		},
+		"pauseSound": {
+			"args": "tag",
+			"text": "Pauses a tagged sound, keeping its position.",
+			"params": {
+				"tag": "`String` Tag of the sound to pause"
+			},
+			"example": "pauseSound('sfx_confirm')"
+		},
+		"resumeSound": {
+			"args": "tag",
+			"text": "Resumes a paused tagged sound.",
+			"params": {
+				"tag": "`String` Tag of the sound to resume"
+			},
+			"example": "resumeSound('sfx_confirm')"
+		},
+		"luaSoundExists": {
+			"args": "tag",
+			"text": "Returns `true` if a tagged sound with this name currently exists.",
+			"params": {
+				"tag": "`String` Tag to check"
+			},
+			"returns": "Bool",
+			"example": "if luaSoundExists('sfx_confirm') then\n    stopSound('sfx_confirm')\nend"
+		},
+		"soundFadeIn": {
+			"args": "tag, duration, ?fromValue, ?toValue",
+			"text": "Fades a sound's volume up over time.",
+			"params": {
+				"tag": "`String` Tagged sound, or `''` for the main song music",
+				"duration": "`Float` Fade length in seconds",
+				"fromValue": "`Float` Starting volume (default 0)",
+				"toValue": "`Float` Ending volume (default 1)"
+			},
+			"example": "soundFadeIn('', 2)              -- fade the music in\nsoundFadeIn('sfx_confirm', 0.5)"
+		},
+		"soundFadeOut": {
+			"args": "tag, duration, ?toValue",
+			"text": "Fades a sound's volume down over time.",
+			"params": {
+				"tag": "`String` Tagged sound, or `''` for the main song music",
+				"duration": "`Float` Fade length in seconds",
+				"toValue": "`Float` Ending volume (default 0)"
+			},
+			"example": "soundFadeOut('', 1.5)"
+		},
+		"soundFadeCancel": {
+			"args": "tag",
+			"text": "Cancels an in-progress fade, leaving the volume where it is.",
+			"params": {
+				"tag": "`String` Tagged sound, or `''` for the main song music"
+			},
+			"example": "soundFadeCancel('sfx_confirm')"
+		},
+		"getSoundVolume": {
+			"args": "tag",
+			"text": "Returns the current volume of a sound.",
+			"params": {
+				"tag": "`String` Tagged sound, or `''` for the main song music"
+			},
+			"returns": "Float — volume 0–1",
+			"example": "local v = getSoundVolume('')"
+		},
+		"setSoundVolume": {
+			"args": "tag, value",
+			"text": "Sets the volume of a sound.",
+			"params": {
+				"tag": "`String` Tagged sound, or `''` for the main song music",
+				"value": "`Float` New volume 0–1"
+			},
+			"example": "setSoundVolume('sfx_confirm', 0.5)"
+		},
+		"getSoundTime": {
+			"args": "tag",
+			"text": "Returns the current playback position of a tagged sound, in milliseconds.",
+			"params": {
+				"tag": "`String` Tag of the sound"
+			},
+			"returns": "Float — position in milliseconds (0 if not found)",
+			"example": "local ms = getSoundTime('sfx_confirm')"
+		},
+		"setSoundTime": {
+			"args": "tag, value",
+			"text": "Seeks a tagged sound to a position in milliseconds.",
+			"params": {
+				"tag": "`String` Tag of the sound",
+				"value": "`Float` Position in milliseconds"
+			},
+			"example": "setSoundTime('sfx_confirm', 1000)"
+		},
+		"getSoundPitch": {
+			"args": "tag",
+			"text": "Returns the pitch multiplier of a tagged sound.",
+			"params": {
+				"tag": "`String` Tag of the sound"
+			},
+			"returns": "Float — pitch multiplier (0 if not found)",
+			"example": "local p = getSoundPitch('sfx_confirm')"
+		},
+		"setSoundPitch": {
+			"args": "tag, value, ?doPause",
+			"text": "Sets the pitch multiplier of a tagged sound.",
+			"params": {
+				"tag": "`String` Tag of the sound",
+				"value": "`Float` Pitch multiplier (1 = normal)",
+				"doPause": "`Bool` Briefly pause and replay so the change applies cleanly (default false)"
+			},
+			"example": "setSoundPitch('sfx_confirm', 1.5, true)"
+		},
+		"addSoundFilter": {
+			"args": "tag, name, type, ?a, ?b, ?c",
+			"text": "Adds a filter to a playing sound. Returns `false` if the sound or the type isn't found.",
+			"params": {
+				"tag": "`String` A sound's tag, `''` or `'music'`/`'inst'` for the music, or `'vocals'`/`'opponentVocals'` in PlayState",
+				"name": "`String` Name for the filter, replacing any the sound has by that name",
+				"type": "`String` Filter type from the table above",
+				"a": "`Float` First argument (optional)",
+				"b": "`Float` Second argument (optional)",
+				"c": "`Float` Third argument (optional)"
+			},
+			"returns": "Bool",
+			"example": "addSoundFilter('', 'muffle', 'lowpass', 800)"
+		},
+		"setSoundFilter": {
+			"args": "tag, name, property, value",
+			"text": "Changes a property of a sound's filter. Returns `false` if the filter doesn't have it.",
+			"params": {
+				"tag": "`String` A sound's tag, `''` or `'music'`/`'inst'` for the music, or `'vocals'`/`'opponentVocals'` in PlayState",
+				"name": "`String` The filter's name",
+				"property": "`String` Property from the table above",
+				"value": "`Float` New value"
+			},
+			"returns": "Bool",
+			"example": "setSoundFilter('', 'muffle', 'cutoffFrequency', 2000)"
+		},
+		"getSoundFilter": {
+			"args": "tag, name, property",
+			"text": "Returns a property of a sound's filter, or 0 if it isn't found.",
+			"params": {
+				"tag": "`String` A sound's tag, `''` or `'music'`/`'inst'` for the music, or `'vocals'`/`'opponentVocals'` in PlayState",
+				"name": "`String` The filter's name",
+				"property": "`String` Property from the table above"
+			},
+			"returns": "Float",
+			"example": "local cutoff = getSoundFilter('', 'muffle', 'cutoffFrequency')"
+		},
+		"removeSoundFilter": {
+			"args": "tag, ?name",
+			"text": "Removes a filter from a sound, or all of its filters.",
+			"params": {
+				"tag": "`String` A sound's tag, `''` or `'music'`/`'inst'` for the music, or `'vocals'`/`'opponentVocals'` in PlayState",
+				"name": "`String` The filter to remove; all of the sound's filters without one (optional)"
+			},
+			"example": "removeSoundFilter('', 'muffle')"
+		},
+		"getSoundPeak": {
+			"args": "tag, ?channel",
+			"text": "How loud a sound is right now, from 0 to 1, before its volume: the loudest sample of the last few milliseconds the device played.",
+			"params": {
+				"tag": "`String` A sound's tag, `''` or `'music'`/`'inst'` for the music, or `'vocals'`/`'opponentVocals'` in PlayState",
+				"channel": "`Int` 0 for the left channel, 1 for the right, both otherwise (default -1)"
+			},
+			"returns": "Float",
+			"example": "function onUpdate(elapsed)\n    local peak = getSoundPeak('')\n    setProperty('speaker.scale.x', 1 + peak * 0.2)\nend"
+		},
+		"makeLuaCamera": {
+			"args": "tag, ?ddt",
+			"text": "Creates a new transparent camera and registers it under `tag`. Assign sprites to it with `setObjectCamera`.",
+			"params": {
+				"tag": "`String` Name to store the new camera under",
+				"ddt": "`Bool` Use as a default draw target (objects added without an explicit camera render to it) (default false)"
+			},
+			"example": "makeLuaCamera('overlay')\nsetObjectCamera('logo', 'overlay')"
+		},
+		"cameraShake": {
+			"args": "camera, intensity, duration",
+			"text": "Shakes a camera.",
+			"params": {
+				"camera": "`String` Camera name (`'game'`, `'hud'`, `'other'`) or a custom tag",
+				"intensity": "`Float` Shake strength as a fraction of the screen (e.g. `0.01`)",
+				"duration": "`Float` Shake length in seconds"
+			},
+			"example": "cameraShake('game', 0.01, 0.3)"
+		},
+		"cameraFlash": {
+			"args": "camera, color, duration, forced",
+			"text": "Flashes a camera with a solid color that fades out.",
+			"params": {
+				"camera": "`String` Camera name or custom tag",
+				"color": "`String` Flash color hex (`'RRGGBB'`)",
+				"duration": "`Float` Flash length in seconds",
+				"forced": "`Bool` Restart the flash even if one is already playing"
+			},
+			"example": "cameraFlash('game', 'FFFFFF', 0.5, true)"
+		},
+		"cameraFade": {
+			"args": "camera, color, duration, forced, ?fadeOut",
+			"text": "Fades a camera to a solid color and holds it there.",
+			"params": {
+				"camera": "`String` Camera name or custom tag",
+				"color": "`String` Target color hex (`'RRGGBB'`)",
+				"duration": "`Float` Fade length in seconds",
+				"forced": "`Bool` Restart the fade even if one is already playing",
+				"fadeOut": "`Bool` Fade from the color instead of to it (default false)"
+			},
+			"example": "cameraFade('game', '000000', 1, true)"
+		},
+		"setCameraScroll": {
+			"args": "x, y",
+			"text": "Puts the middle of the game camera at a position at once. It goes on moving to its follow point.",
+			"params": {
+				"x": "`Float` X position",
+				"y": "`Float` Y position"
+			},
+			"example": "setCameraScroll(640, 360)"
+		},
+		"addCameraScroll": {
+			"args": "?x, ?y",
+			"text": "Moves the game camera from where it is.",
+			"params": {
+				"x": "`Float` How far on X (default 0)",
+				"y": "`Float` How far on Y (default 0)"
+			},
+			"example": "addCameraScroll(0, 50)"
+		},
+		"getCameraScrollX": {
+			"args": "",
+			"text": "X position of the middle of the game camera. `getCameraScrollY()` is the same for Y.",
+			"params": {},
+			"returns": "Float",
+			"example": "local x, y = getCameraScrollX(), getCameraScrollY()"
+		},
+		"setCameraFollowPoint": {
+			"args": "x, y",
+			"text": "Sets the point the game camera moves to.",
+			"params": {
+				"x": "`Float` X position",
+				"y": "`Float` Y position"
+			},
+			"example": "setCameraFollowPoint(500, 300)"
+		},
+		"addCameraFollowPoint": {
+			"args": "?x, ?y",
+			"text": "Moves the point the game camera moves to.",
+			"params": {
+				"x": "`Float` How far on X (default 0)",
+				"y": "`Float` How far on Y (default 0)"
+			},
+			"example": "addCameraFollowPoint(100)"
+		},
+		"getCameraFollowX": {
+			"args": "",
+			"text": "X position of the point the game camera moves to. `getCameraFollowY()` is the same for Y.",
+			"params": {},
+			"returns": "Float",
+			"example": "local x, y = getCameraFollowX(), getCameraFollowY()"
+		},
+		"cameraSetTarget": {
+			"args": "target",
+			"text": "Snaps the gameplay camera to follow a character.",
+			"params": {
+				"target": "`String` `'dad'` to follow the opponent; anything else follows the player"
+			},
+			"returns": "Bool — `true` if now following the opponent",
+			"example": "cameraSetTarget('dad')"
+		},
+		"getScore": {
+			"args": "",
+			"text": "Returns the current song score.",
+			"params": {},
+			"returns": "Int",
+			"example": "local s = getScore()"
+		},
+		"setScore": {
+			"args": "value",
+			"text": "Sets the song score and recalculates the rating.",
+			"params": {
+				"value": "`Int` New score"
+			},
+			"example": "setScore(0)"
+		},
+		"addScore": {
+			"args": "value",
+			"text": "Adds to the song score and recalculates the rating.",
+			"params": {
+				"value": "`Int` Amount to add (may be negative)"
+			},
+			"example": "addScore(350)"
+		},
+		"getMisses": {
+			"args": "",
+			"text": "Returns the current miss count.",
+			"params": {},
+			"returns": "Int",
+			"example": "local m = getMisses()"
+		},
+		"setMisses": {
+			"args": "value",
+			"text": "Sets the miss count and recalculates the rating.",
+			"params": {
+				"value": "`Int` New miss count"
+			},
+			"example": "setMisses(0)"
+		},
+		"addMisses": {
+			"args": "value",
+			"text": "Adds to the miss count and recalculates the rating.",
+			"params": {
+				"value": "`Int` Amount to add"
+			},
+			"example": "addMisses(1)"
+		},
+		"getHits": {
+			"args": "",
+			"text": "Returns the current hit count.",
+			"params": {},
+			"returns": "Int",
+			"example": "local h = getHits()"
+		},
+		"setHits": {
+			"args": "value",
+			"text": "Sets the hit count and recalculates the rating.",
+			"params": {
+				"value": "`Int` New hit count"
+			},
+			"example": "setHits(0)"
+		},
+		"addHits": {
+			"args": "value",
+			"text": "Adds to the hit count and recalculates the rating.",
+			"params": {
+				"value": "`Int` Amount to add"
+			},
+			"example": "addHits(1)"
+		},
+		"getHealth": {
+			"args": "",
+			"text": "Returns the current health.",
+			"params": {},
+			"returns": "Float",
+			"example": "local hp = getHealth()"
+		},
+		"setHealth": {
+			"args": "value",
+			"text": "Sets the player's health directly.",
+			"params": {
+				"value": "`Float` New health (0–2)"
+			},
+			"example": "setHealth(2)"
+		},
+		"addHealth": {
+			"args": "value",
+			"text": "Adds to the player's health.",
+			"params": {
+				"value": "`Float` Amount to add (may be negative)"
+			},
+			"example": "addHealth(-0.5)"
+		},
+		"setRatingPercent": {
+			"args": "value",
+			"text": "Sets the rating percentage (accuracy).",
+			"params": {
+				"value": "`Float` Accuracy as a fraction 0–1"
+			},
+			"example": "setRatingPercent(1)"
+		},
+		"setRatingName": {
+			"args": "value",
+			"text": "Sets the rating name text.",
+			"params": {
+				"value": "`String` Rating label (e.g. `'Sick!'`, `'Good'`)"
+			},
+			"example": "setRatingName('Perfect!!')"
+		},
+		"setRatingFC": {
+			"args": "value",
+			"text": "Sets the full-combo indicator text.",
+			"params": {
+				"value": "`String` Full-combo label (e.g. `'FC'`, `'SDCB'`)"
+			},
+			"example": "setRatingFC('FC')"
+		},
+		"characterDance": {
+			"args": "character",
+			"text": "Plays a character's idle/dance animation (respects left/right dancing characters).",
+			"params": {
+				"character": "`String` `'dad'`, `'gf'`, or anything else for the player"
+			},
+			"example": "characterDance('gf')"
+		},
+		"getCharacterX": {
+			"args": "type",
+			"text": "Returns the X position of a character's group.",
+			"params": {
+				"type": "`String` Character selector: `'dad'`/`'opponent'`, `'gf'`/`'girlfriend'`, or anything else for the player"
+			},
+			"returns": "Float",
+			"example": "local x = getCharacterX('dad')"
+		},
+		"setCharacterX": {
+			"args": "type, value",
+			"text": "Sets the X position of a character's group.",
+			"params": {
+				"type": "`String` Character selector (see `getCharacterX`)",
+				"value": "`Float` New X position of the group"
+			},
+			"example": "setCharacterX('dad', 800)"
+		},
+		"getCharacterY": {
+			"args": "type",
+			"text": "Returns the Y position of a character's group.",
+			"params": {
+				"type": "`String` Character selector (see `getCharacterX`)"
+			},
+			"returns": "Float",
+			"example": "local y = getCharacterY('dad')"
+		},
+		"setCharacterY": {
+			"args": "type, value",
+			"text": "Sets the Y position of a character's group.",
+			"params": {
+				"type": "`String` Character selector (see `getCharacterX`)",
+				"value": "`Float` New Y position of the group"
+			},
+			"example": "setCharacterY('dad', 200)"
+		},
+		"initLuaShader": {
+			"args": "name",
+			"text": "Loads a runtime GLSL shader from a `shaders/` folder so it can be applied to sprites or cameras. Returns `false` if shaders are disabled in options or the files are missing.",
+			"params": {
+				"name": "`String` Shader name — looks for `name.frag` and/or `name.vert` in a `shaders/` folder"
+			},
+			"returns": "Bool — `true` if found and loaded",
+			"example": "initLuaShader('grayscale')"
+		},
+		"setSpriteShader": {
+			"args": "obj, shader",
+			"text": "Applies a loaded shader to a sprite.",
+			"params": {
+				"obj": "`String` Sprite tag (dotted paths allowed)",
+				"shader": "`String` Shader name; auto-loaded if not already initialised"
+			},
+			"returns": "Bool",
+			"example": "initLuaShader('grayscale')\nsetSpriteShader('logo', 'grayscale')"
+		},
+		"removeSpriteShader": {
+			"args": "obj",
+			"text": "Removes any shader from a sprite.",
+			"params": {
+				"obj": "`String` Sprite tag"
+			},
+			"returns": "Bool",
+			"example": "removeSpriteShader('logo')"
+		},
+		"addShaderToCam": {
+			"args": "cam, shader, ?index",
+			"text": "Applies a shader to an entire camera as a screen filter.",
+			"params": {
+				"cam": "`String` Camera name (`'game'`, `'hud'`, `'other'`) or `'global'` for the whole game window",
+				"shader": "`String` Shader name; auto-loaded if needed",
+				"index": "`String` Key to store this filter under, used later by `removeCamShader` and the uniform functions. Defaults to the shader name (optional)"
+			},
+			"returns": "Bool",
+			"example": "addShaderToCam('game', 'grayscale')"
+		},
+		"removeCamShader": {
+			"args": "cam, shader",
+			"text": "Removes a single shader filter from a camera.",
+			"params": {
+				"cam": "`String` Camera name or `'global'`",
+				"shader": "`String` The `index` key the filter was added under"
+			},
+			"returns": "Bool",
+			"example": "removeCamShader('game', 'grayscale')"
+		},
+		"clearCamShaders": {
+			"args": "cam",
+			"text": "Removes all shader filters from a camera.",
+			"params": {
+				"cam": "`String` Camera name or `'global'`"
+			},
+			"example": "clearCamShaders('game')"
+		},
+		"getShaderBool": {
+			"args": "obj, prop",
+			"text": "Reads a `bool` uniform.",
+			"params": {
+				"obj": "`String` Sprite tag, or a camera-shader `index` key",
+				"prop": "`String` Uniform (variable) name in the shader"
+			},
+			"returns": "Bool",
+			"example": "local on = getShaderBool('logo', 'enabled')"
+		},
+		"getShaderInt": {
+			"args": "obj, prop",
+			"text": "Reads an `int` uniform.",
+			"params": {
+				"obj": "`String` Sprite tag, or a camera-shader `index` key",
+				"prop": "`String` Uniform name"
+			},
+			"returns": "Int",
+			"example": "local steps = getShaderInt('logo', 'steps')"
+		},
+		"getShaderFloat": {
+			"args": "obj, prop",
+			"text": "Reads a `float` uniform.",
+			"params": {
+				"obj": "`String` Sprite tag, or a camera-shader `index` key",
+				"prop": "`String` Uniform name"
+			},
+			"returns": "Float",
+			"example": "local amt = getShaderFloat('logo', 'amount')"
+		},
+		"getShaderBoolArray": {
+			"args": "obj, prop",
+			"text": "Reads a `bool[]` uniform.",
+			"params": {
+				"obj": "`String` Sprite tag, or a camera-shader `index` key",
+				"prop": "`String` Uniform name"
+			},
+			"returns": "Array<Bool>",
+			"example": "local flags = getShaderBoolArray('logo', 'flags')"
+		},
+		"getShaderIntArray": {
+			"args": "obj, prop",
+			"text": "Reads an `int[]` uniform.",
+			"params": {
+				"obj": "`String` Sprite tag, or a camera-shader `index` key",
+				"prop": "`String` Uniform name"
+			},
+			"returns": "Array<Int>",
+			"example": "local arr = getShaderIntArray('logo', 'offsets')"
+		},
+		"getShaderFloatArray": {
+			"args": "obj, prop",
+			"text": "Reads a `float[]` uniform.",
+			"params": {
+				"obj": "`String` Sprite tag, or a camera-shader `index` key",
+				"prop": "`String` Uniform name"
+			},
+			"returns": "Array<Float>",
+			"example": "local rgb = getShaderFloatArray('logo', 'tint')"
+		},
+		"setShaderBool": {
+			"args": "obj, prop, value",
+			"text": "Sets a `bool` uniform.",
+			"params": {
+				"obj": "`String` Sprite tag, or a camera-shader `index` key",
+				"prop": "`String` Uniform name",
+				"value": "`Bool` New value"
+			},
+			"returns": "Bool",
+			"example": "setShaderBool('logo', 'enabled', true)"
+		},
+		"setShaderInt": {
+			"args": "obj, prop, value",
+			"text": "Sets an `int` uniform.",
+			"params": {
+				"obj": "`String` Sprite tag, or a camera-shader `index` key",
+				"prop": "`String` Uniform name",
+				"value": "`Int` New value"
+			},
+			"returns": "Bool",
+			"example": "setShaderInt('logo', 'steps', 8)"
+		},
+		"setShaderFloat": {
+			"args": "obj, prop, value",
+			"text": "Sets a `float` uniform.",
+			"params": {
+				"obj": "`String` Sprite tag, or a camera-shader `index` key",
+				"prop": "`String` Uniform name",
+				"value": "`Float` New value"
+			},
+			"returns": "Bool",
+			"example": "setShaderFloat('logo', 'amount', 0.5)"
+		},
+		"setShaderBoolArray": {
+			"args": "obj, prop, values",
+			"text": "Sets a `bool[]` uniform.",
+			"params": {
+				"obj": "`String` Sprite tag, or a camera-shader `index` key",
+				"prop": "`String` Uniform name",
+				"values": "`Table` Array of bools"
+			},
+			"returns": "Bool",
+			"example": "setShaderBoolArray('logo', 'flags', {true, false, true})"
+		},
+		"setShaderIntArray": {
+			"args": "obj, prop, values",
+			"text": "Sets an `int[]` uniform.",
+			"params": {
+				"obj": "`String` Sprite tag, or a camera-shader `index` key",
+				"prop": "`String` Uniform name",
+				"values": "`Table` Array of ints"
+			},
+			"returns": "Bool",
+			"example": "setShaderIntArray('logo', 'offsets', {0, 2, 4})"
+		},
+		"setShaderFloatArray": {
+			"args": "obj, prop, values",
+			"text": "Sets a `float[]` uniform.",
+			"params": {
+				"obj": "`String` Sprite tag, or a camera-shader `index` key",
+				"prop": "`String` Uniform name",
+				"values": "`Table` Array of floats"
+			},
+			"returns": "Bool",
+			"example": "setShaderFloatArray('logo', 'tint', {1.0, 0.4, 0.6})"
+		},
+		"setShaderSampler2D": {
+			"args": "obj, prop, bitmapdataPath",
+			"text": "Binds an image as a texture (`sampler2D`) uniform.",
+			"params": {
+				"obj": "`String` Sprite tag, or a camera-shader `index` key",
+				"prop": "`String` Uniform name (a `sampler2D`)",
+				"bitmapdataPath": "`String` Image path (resolved through `Paths.image`) to bind as a texture"
+			},
+			"returns": "Bool",
+			"example": "setShaderSampler2D('logo', 'noiseTex', 'shaderTextures/noise')"
+		},
+		"getRunningScripts": {
+			"args": "",
+			"text": "Returns a table of the file paths of every currently running Lua script.",
+			"params": {},
+			"returns": "Array<String> — paths of all running Lua scripts",
+			"example": "for i, path in ipairs(getRunningScripts()) do\n    print(path)\nend"
+		},
+		"isRunning": {
+			"args": "luaFile",
+			"text": "Returns `true` if the named Lua script is currently running.",
+			"params": {
+				"luaFile": "`String` Script path to check"
+			},
+			"returns": "Bool",
+			"example": "if isRunning('scripts/rain') then\n    print('already running')\nend"
+		},
+		"addLuaScript": {
+			"args": "luaFile, ?ignoreAlreadyRunning",
+			"text": "Loads and starts another Lua script at runtime.",
+			"params": {
+				"luaFile": "`String` Path to a `.lua` script",
+				"ignoreAlreadyRunning": "`Bool` Load another copy even if it's already running (default false)"
+			},
+			"example": "addLuaScript('scripts/extra/confetti')"
+		},
+		"removeLuaScript": {
+			"args": "luaFile",
+			"text": "Stops and removes a running Lua script.",
+			"params": {
+				"luaFile": "`String` Path of the running script to stop"
+			},
+			"example": "removeLuaScript('scripts/extra/confetti')"
+		},
+		"close": {
+			"args": "",
+			"text": "Stops the current script. No further callbacks fire after this returns.",
+			"params": {},
+			"returns": "Bool",
+			"example": "if not isStoryMode then close() end"
+		},
+		"callScript": {
+			"args": "luaFile, funcName, ?args",
+			"text": "Calls a global function defined in another running Lua script.",
+			"params": {
+				"luaFile": "`String` Target script path",
+				"funcName": "`String` Function name to call in that script",
+				"args": "`Array` Arguments to pass (optional)"
+			},
+			"example": "callScript('scripts/hud', 'flashScore', {500})"
+		},
+		"getGlobalFromScript": {
+			"args": "luaFile, global",
+			"text": "Reads a global variable from another running Lua script.",
+			"params": {
+				"luaFile": "`String` Target script path",
+				"global": "`String` Global variable name to read"
+			},
+			"returns": "Dynamic",
+			"example": "local n = getGlobalFromScript('scripts/hud', 'comboCount')"
+		},
+		"setGlobalFromScript": {
+			"args": "luaFile, global, val",
+			"text": "Writes a global variable in another running Lua script.",
+			"params": {
+				"luaFile": "`String` Target script path",
+				"global": "`String` Global variable name to write",
+				"val": "`Dynamic` New value"
+			},
+			"example": "setGlobalFromScript('scripts/hud', 'comboCount', 0)"
+		},
+		"setVar": {
+			"args": "varName, value",
+			"text": "Stores a value in the shared variables map, readable from any script on the current state with `getVar`.",
+			"params": {
+				"varName": "`String` Variable name",
+				"value": "`Dynamic` Value to store"
+			},
+			"returns": "Dynamic — the stored value",
+			"example": "setVar('phase', 2)"
+		},
+		"getVar": {
+			"args": "name",
+			"text": "Reads a value stored with `setVar` (returns nil if unset).",
+			"params": {
+				"name": "`String` Variable name"
+			},
+			"returns": "Dynamic",
+			"example": "local phase = getVar('phase')"
+		},
+		"setOnScripts": {
+			"args": "varName, value, ?ignoreSelf, ?exclusions",
+			"text": "Sets a global variable on every running Lua and HScript.",
+			"params": {
+				"varName": "`String` Global variable name to set",
+				"value": "`Dynamic` Value to assign",
+				"ignoreSelf": "`Bool` Skip the calling script (default false)",
+				"exclusions": "`Array` Script paths to skip (optional)"
+			},
+			"example": "setOnScripts('bgColor', '00FF99')"
+		},
+		"setOnLuas": {
+			"args": "varName, value, ?ignoreSelf, ?exclusions",
+			"text": "Sets a global variable on every running Lua script only.",
+			"params": {
+				"varName": "`String` Global variable name to set",
+				"value": "`Dynamic` Value to assign",
+				"ignoreSelf": "`Bool` Skip the calling script (default false)",
+				"exclusions": "`Array` Script paths to skip (optional)"
+			},
+			"example": "setOnLuas('bgColor', '00FF99')"
+		},
+		"setOnHScript": {
+			"args": "varName, value, ?ignoreSelf, ?exclusions",
+			"text": "Sets a global variable on every running HScript only.",
+			"params": {
+				"varName": "`String` Global variable name to set",
+				"value": "`Dynamic` Value to assign",
+				"ignoreSelf": "`Bool` Skip the calling script (default false)",
+				"exclusions": "`Array` Script paths to skip (optional)"
+			},
+			"example": "setOnHScript('bgColor', '00FF99')"
+		},
+		"callOnScripts": {
+			"args": "funcName, ?args, ?ignoreStops, ?ignoreSelf, ?excludeScripts, ?excludeValues",
+			"text": "Calls a function on every running Lua and HScript.",
+			"params": {
+				"funcName": "`String` Function name to call",
+				"args": "`Array` Arguments to pass (optional)",
+				"ignoreStops": "`Bool` Keep calling even if a script returns `Function_Stop` (default false)",
+				"ignoreSelf": "`Bool` Skip the calling script (default true)",
+				"excludeScripts": "`Array` Script paths to skip (optional)",
+				"excludeValues": "`Array` Return values to ignore (optional)"
+			},
+			"returns": "Bool",
+			"example": "callOnScripts('onCustomBeat', {curBeat})"
+		},
+		"callOnLuas": {
+			"args": "funcName, ?args, ?ignoreStops, ?ignoreSelf, ?excludeScripts, ?excludeValues",
+			"text": "Calls a function on every running Lua script only.",
+			"params": {
+				"funcName": "`String` Function name to call",
+				"args": "`Array` Arguments to pass (optional)",
+				"ignoreStops": "`Bool` Keep calling even if a script returns `Function_Stop` (default false)",
+				"ignoreSelf": "`Bool` Skip the calling script (default true)",
+				"excludeScripts": "`Array` Script paths to skip (optional)",
+				"excludeValues": "`Array` Return values to ignore (optional)"
+			},
+			"returns": "Bool",
+			"example": "callOnLuas('onCustomBeat', {curBeat})"
+		},
+		"callOnHScript": {
+			"args": "funcName, ?args, ?ignoreStops, ?ignoreSelf, ?excludeScripts, ?excludeValues",
+			"text": "Calls a function on every running HScript only.",
+			"params": {
+				"funcName": "`String` Function name to call",
+				"args": "`Array` Arguments to pass (optional)",
+				"ignoreStops": "`Bool` Keep calling even if a script returns `Function_Stop` (default false)",
+				"ignoreSelf": "`Bool` Skip the calling script (default true)",
+				"excludeScripts": "`Array` Script paths to skip (optional)",
+				"excludeValues": "`Array` Return values to ignore (optional)"
+			},
+			"returns": "Bool",
+			"example": "callOnHScript('onCustomBeat', {curBeat})"
+		},
+		"runHaxeCode": {
+			"args": "codeToRun, ?varsToBring, ?funcToRun, ?funcArgs",
+			"text": "Compiles and runs arbitrary Haxe code in this script's HScript interpreter.",
+			"params": {
+				"codeToRun": "`String` Haxe source code to compile and execute",
+				"varsToBring": "`Table` Extra variables to inject into the script's scope by name (optional)",
+				"funcToRun": "`String` Name of a function defined in the code to call right after running it (optional)",
+				"funcArgs": "`Array` Arguments for `funcToRun` (optional)"
+			},
+			"returns": "Dynamic — only Bool/Int/Float/String/Array returns are passed back to Lua",
+			"example": "runHaxeCode([[\n    game.camGame.zoom += 0.1;\n]])"
+		},
+		"runHaxeFunction": {
+			"args": "funcToRun, ?funcArgs",
+			"text": "Calls a function that was defined in an earlier `runHaxeCode` block.",
+			"params": {
+				"funcToRun": "`String` Name of a function previously defined via `runHaxeCode`",
+				"funcArgs": "`Array` Arguments to pass (optional)"
+			},
+			"returns": "Dynamic — the function's return value",
+			"example": "runHaxeCode([[\n    function addZoom(amount:Float) {\n        game.camGame.zoom += amount;\n    }\n]])\nrunHaxeFunction('addZoom', {0.05})"
+		},
+		"addHaxeLibrary": {
+			"args": "libName, ?libPackage",
+			"text": "Imports a Haxe class or enum so it can be referenced by name inside `runHaxeCode`.",
+			"params": {
+				"libName": "`String` Class or enum name to import",
+				"libPackage": "`String` Package the class lives in, without the trailing dot (default '')"
+			},
+			"example": "addHaxeLibrary('FlxBar', 'flixel.ui')\nrunHaxeCode([[ trace(FlxBar); ]])"
+		},
+		"addHScript": {
+			"args": "hscriptFile, ?ignoreAlreadyRunning",
+			"text": "Loads and runs a standalone Haxe script file, the same way the engine loads its automatic scripts.",
+			"params": {
+				"hscriptFile": "`String` Path to a `.hx` script file (extension optional)",
+				"ignoreAlreadyRunning": "`Bool` Load another copy even if this file is already running (default false)"
+			},
+			"example": "addHScript('scripts/myHaxeScript')"
+		},
+		"removeHScript": {
+			"args": "hscriptFile",
+			"text": "Stops and removes a running HScript that was loaded with `addHScript`.",
+			"params": {
+				"hscriptFile": "`String` Path of the running HScript to stop"
+			},
+			"example": "removeHScript('scripts/myHaxeScript')"
+		},
+		"switchScriptedState": {
+			"args": "state, ?args",
+			"text": "Switches the game to a `ScriptedState` backed by the given script file.",
+			"params": {
+				"state": "`String` Path to a Lua/HScript file that drives the new state",
+				"args": "`Array` Values forwarded to the new state's scripts (optional)"
+			},
+			"example": "switchScriptedState('states/credits')"
+		},
+		"openScriptedSubState": {
+			"args": "substate, ?args",
+			"text": "Opens a `ScriptedSubState` on top of the current state.",
+			"params": {
+				"substate": "`String` Path to a Lua/HScript file that drives the substate",
+				"args": "`Array` Values forwarded to the substate's scripts (optional)"
+			},
+			"example": "openScriptedSubState('substates/pause')"
+		},
+		"closeScriptedSubState": {
+			"args": "",
+			"text": "Closes the currently open ScriptedSubState.",
+			"params": {},
+			"example": "closeScriptedSubState()"
+		},
+		"openCustomSubstate": {
+			"args": "name, ?pauseGame",
+			"text": "Opens a custom substate.",
+			"params": {
+				"name": "`String` Name the callbacks get",
+				"pauseGame": "`Bool` Also pause the song (default false)"
+			},
+			"example": "openCustomSubstate('shop', true)"
+		},
+		"closeCustomSubstate": {
+			"args": "",
+			"text": "Closes the custom substate.",
+			"params": {},
+			"returns": "Bool — whether one was open",
+			"example": "closeCustomSubstate()"
+		},
+		"insertToCustomSubstate": {
+			"args": "tag, ?pos",
+			"text": "Puts an object into the custom substate, so it updates and shows there.",
+			"params": {
+				"tag": "`String` Object to put into the substate",
+				"pos": "`Int` Position in it. At the end if left out (default -1)"
+			},
+			"returns": "Bool",
+			"example": "makeLuaSprite('menu', 'shop')\ninsertToCustomSubstate('menu')"
+		},
+		"initSaveData": {
+			"args": "name, ?folder",
+			"text": "Creates (binds) a save slot so you can read and write fields on it. Call once before using the other save functions.",
+			"params": {
+				"name": "`String` Save slot name (the file the data is bound to)",
+				"folder": "`String` Subfolder under the save path (default 'psychenginemods')"
+			},
+			"example": "initSaveData('myMod')"
+		},
+		"getDataFromSave": {
+			"args": "name, field, ?defaultValue",
+			"text": "Reads a field from a save slot, returning `defaultValue` if it isn't set.",
+			"params": {
+				"name": "`String` Save slot name",
+				"field": "`String` Field name to read",
+				"defaultValue": "`Dynamic` Value returned if the field is missing (optional)"
+			},
+			"returns": "Dynamic",
+			"example": "local hi = getDataFromSave('myMod', 'highScore', 0)"
+		},
+		"setDataFromSave": {
+			"args": "name, field, value",
+			"text": "Writes a field to a save slot in memory. Call `flushSaveData` to persist it.",
+			"params": {
+				"name": "`String` Save slot name",
+				"field": "`String` Field name to write",
+				"value": "`Dynamic` Value to store"
+			},
+			"example": "setDataFromSave('myMod', 'highScore', 9000)\nflushSaveData('myMod')"
+		},
+		"flushSaveData": {
+			"args": "name",
+			"text": "Writes the save slot to disk. Until you flush, changes only live in memory.",
+			"params": {
+				"name": "`String` Save slot name"
+			},
+			"example": "flushSaveData('myMod')"
+		},
+		"eraseSaveData": {
+			"args": "name",
+			"text": "Erases all data in a save slot.",
+			"params": {
+				"name": "`String` Save slot name"
+			},
+			"example": "eraseSaveData('myMod')"
+		},
+		"getModSetting": {
+			"args": "saveTag, ?modName",
+			"text": "Returns the player's value for one of the mod's settings.",
+			"params": {
+				"saveTag": "`String` Setting name as defined in `data/settings.json`",
+				"modName": "`String` Mod folder to read from; defaults to the current packed mod (optional)"
+			},
+			"returns": "Dynamic",
+			"example": "local hard = getModSetting('hardMode')"
+		},
+		"setModSetting": {
+			"args": "saveTag, value, ?modName",
+			"text": "Sets the value of one of the mod's settings.",
+			"params": {
+				"saveTag": "`String` Setting name from `data/settings.json`",
+				"value": "`Dynamic` New value",
+				"modName": "`String` Mod folder to write to; defaults to the current packed mod (optional)"
+			},
+			"example": "setModSetting('hardMode', true)"
+		},
+		"getTextFromFile": {
+			"args": "path",
+			"text": "Reads a text file and returns its contents.",
+			"params": {
+				"path": "`String` Text file path (resolved through the asset/mod system)"
+			},
+			"returns": "String — file contents, or nil if not found",
+			"example": "local txt = getTextFromFile('data/dialogue.txt')"
+		},
+		"saveFile": {
+			"args": "path, content, ?absolute",
+			"text": "Writes text content to a file.",
+			"params": {
+				"path": "`String` Destination path; relative paths are written under the mods folder",
+				"content": "`String` Text content to write",
+				"absolute": "`Bool` Treat `path` as a raw filesystem path (default false)"
+			},
+			"returns": "Bool — `true` on success",
+			"example": "saveFile('saves/notes.txt', 'hello world')"
+		},
+		"deleteFile": {
+			"args": "path, ?ignoreModFolders, ?absolute",
+			"text": "Deletes a file.",
+			"params": {
+				"path": "`String` File path to delete",
+				"ignoreModFolders": "`Bool` Skip mod folders and use the asset path (default false)",
+				"absolute": "`Bool` Use the path as it is (default false)"
+			},
+			"returns": "Bool — `true` if a file was deleted",
+			"example": "deleteFile('saves/notes.txt')"
+		},
+		"directoryFileList": {
+			"args": "folder",
+			"text": "Returns the names of everything inside a folder (empty if it doesn't exist).",
+			"params": {
+				"folder": "`String` Folder path to list"
+			},
+			"returns": "Array<String> — file & folder names",
+			"example": "for i, f in ipairs(directoryFileList('mods/myMod/images')) do\n    print(f)\nend"
+		},
+		"checkFileExists": {
+			"args": "filename, ?absolute",
+			"text": "Returns `true` if the file exists (checks mod folders and assets unless `absolute`).",
+			"params": {
+				"filename": "`String` File path to check",
+				"absolute": "`Bool` Treat `filename` as a raw filesystem path (default false)"
+			},
+			"returns": "Bool",
+			"example": "if checkFileExists('data/extra.json') then\n    print('found it')\nend"
+		},
+		"precacheImage": {
+			"args": "name",
+			"text": "Loads an image into the cache ahead of time.",
+			"params": {
+				"name": "`String` Image path (no extension), resolved through `Paths.image`"
+			},
+			"example": "precacheImage('characters/special')"
+		},
+		"precacheSound": {
+			"args": "name",
+			"text": "Loads a sound into the cache ahead of time.",
+			"params": {
+				"name": "`String` Sound path (no extension)"
+			},
+			"example": "precacheSound('cancelMenu')"
+		},
+		"precacheMusic": {
+			"args": "name",
+			"text": "Loads a music track into the cache ahead of time.",
+			"params": {
+				"name": "`String` Music path (no extension)"
+			},
+			"example": "precacheMusic('breakfast')"
+		},
+		"addCharacterToList": {
+			"args": "name, type",
+			"text": "Preloads a character so it can be swapped in instantly mid-song.",
+			"params": {
+				"name": "`String` Character JSON name",
+				"type": "`String` `'dad'`, `'gf'`/`'girlfriend'`, or anything else for the player"
+			},
+			"example": "addCharacterToList('pico-speaker', 'dad')"
+		},
+		"getWindowTitle": {
+			"args": "",
+			"text": "Title of the window",
+			"params": {},
+			"returns": "String"
+		},
+		"getWindowX": {
+			"args": "",
+			"text": "Position on the screen",
+			"params": {},
+			"returns": "Int"
+		},
+		"getWindowY": {
+			"args": "",
+			"text": "Position on the screen",
+			"params": {},
+			"returns": "Int"
+		},
+		"getWindowWidth": {
+			"args": "",
+			"text": "Size of the window",
+			"params": {},
+			"returns": "Int"
+		},
+		"getWindowHeight": {
+			"args": "",
+			"text": "Size of the window",
+			"params": {},
+			"returns": "Int"
+		},
+		"getScreenResolutionX": {
+			"args": "",
+			"text": "Size of the screen it is on",
+			"params": {},
+			"returns": "Int"
+		},
+		"getScreenResolutionY": {
+			"args": "",
+			"text": "Size of the screen it is on",
+			"params": {},
+			"returns": "Int"
+		},
+		"isWindowFullscreen": {
+			"args": "",
+			"text": "Whether it is fullscreen",
+			"params": {},
+			"returns": "Bool"
+		},
+		"getBatteryPercent": {
+			"args": "",
+			"text": "`-1` without a battery",
+			"params": {},
+			"returns": "Int"
+		},
+		"isCharging": {
+			"args": "",
+			"text": "Whether it is plugged in",
+			"params": {},
+			"returns": "Bool"
+		},
+		"getClipboard": {
+			"args": "",
+			"text": "Text that was copied last",
+			"params": {},
+			"returns": "String"
+		},
+		"setWindowTitle": {
+			"args": "title",
+			"text": "Changes the title of the window. It stays until something changes it again.",
+			"params": {
+				"title": "`String` New title"
+			},
+			"example": "function onCreate()\n    title = getWindowTitle()\n    setWindowTitle('RUN')\nend\n\nfunction onDestroy()\n    setWindowTitle(title)\nend"
+		},
+		"setWindowPosition": {
+			"args": "x, y",
+			"text": "Moves the window.",
+			"params": {
+				"x": "`Int` Pixels from the left of the screen",
+				"y": "`Int` Pixels from the top"
+			},
+			"example": "setWindowPosition(getWindowX() + 10, getWindowY())"
+		},
+		"setWindowSize": {
+			"args": "width, height",
+			"text": "Resizes the window.",
+			"params": {
+				"width": "`Int` Pixels",
+				"height": "`Int` Pixels"
+			},
+			"example": "setWindowSize(1280, 720)"
+		},
+		"setWindowFullscreen": {
+			"args": "fullscreen",
+			"text": "Turns fullscreen on or off.",
+			"params": {
+				"fullscreen": "`Bool` On or off"
+			},
+			"example": "setWindowFullscreen(true)"
+		},
+		"setWindowBorderless": {
+			"args": "borderless",
+			"text": "Hides the title bar and the borders.",
+			"params": {
+				"borderless": "`Bool` On or off"
+			},
+			"example": "setWindowBorderless(true)"
+		},
+		"vibrate": {
+			"args": "?duration, ?amplitude, ?sharpness, ?period",
+			"text": "Vibrates the phone, or the gamepad while playing with one. Does nothing when the player turned vibration off.",
+			"params": {
+				"duration": "`Float` Seconds (default 0.1)",
+				"amplitude": "`Float` Strength, 0 to 1 (default 0.5)",
+				"sharpness": "`Float` 0 is dull, 1 is sharp. Only on iOS and gamepads (default 1)",
+				"period": "`Float` Seconds of every pulse, `0` for one long one (default 0)"
+			},
+			"example": "vibrate(0.2, 1)"
+		},
+		"vibratePattern": {
+			"args": "durations, amplitudes, ?sharpnesses",
+			"text": "Vibrates several times. Gamepads only do the first part.",
+			"params": {
+				"durations": "`Table` Seconds of every part",
+				"amplitudes": "`Table` Strength of every part, `0` for a pause",
+				"sharpnesses": "`Table` Sharpness of every part (optional)"
+			},
+			"example": "vibratePattern({0.05, 0.1, 0.05}, {1, 0, 1})"
+		},
+		"setClipboard": {
+			"args": "text",
+			"text": "Copies a text.",
+			"params": {
+				"text": "`String` Text to copy"
+			},
+			"example": "setClipboard('https://example.com')"
+		},
+		"extraButtonPressed": {
+			"args": "button",
+			"text": "Whether an extra action button is currently held.",
+			"params": {
+				"button": "`String` `'second'` or default for the first"
+			},
+			"returns": "Bool",
+			"example": "if extraButtonPressed('second') then end"
+		},
+		"extraButtonJustPressed": {
+			"args": "button",
+			"text": "Whether an extra button was pressed this frame.",
+			"params": {
+				"button": "`String` `'second'` or default for the first"
+			},
+			"returns": "Bool",
+			"example": "if extraButtonJustPressed('second') then end"
+		},
+		"extraButtonJustReleased": {
+			"args": "button",
+			"text": "Whether an extra button was released this frame.",
+			"params": {
+				"button": "`String` `'second'` or default for the first"
+			},
+			"returns": "Bool",
+			"example": "if extraButtonJustReleased('second') then end"
+		},
+		"extraButtonReleased": {
+			"args": "button",
+			"text": "Whether an extra button is not held.",
+			"params": {
+				"button": "`String` `'second'` or default for the first"
+			},
+			"returns": "Bool",
+			"example": "if extraButtonReleased('second') then end"
+		},
+		"addTouchPad": {
+			"args": "DPadMode, ActionMode",
+			"text": "Creates an on-screen touchpad with the given D-pad and action-button layouts.",
+			"params": {
+				"DPadMode": "`String` D-pad layout, e.g. `'LEFT_FULL'`, `'UP_DOWN'`, `'NONE'`",
+				"ActionMode": "`String` Action-button layout, e.g. `'A'`, `'A_B'`, `'NONE'`"
+			},
+			"example": "addTouchPad('LEFT_FULL', 'A_B')"
+		},
+		"removeTouchPad": {
+			"args": "",
+			"text": "Removes the on-screen touchpad.",
+			"params": {},
+			"example": "removeTouchPad()"
+		},
+		"addTouchPadCamera": {
+			"args": "?defaultDrawTarget",
+			"text": "Adds a dedicated camera so the touchpad renders above the scene. Call after `addTouchPad`.",
+			"params": {
+				"defaultDrawTarget": "`Bool` Use the touchpad camera as a default draw target (default false)"
+			},
+			"example": "addTouchPad('LEFT_FULL', 'A_B')\naddTouchPadCamera()"
+		},
+		"touchPadJustPressed": {
+			"args": "button",
+			"text": "Whether a touchpad button was pressed this frame.",
+			"params": {
+				"button": "`String` Touchpad button name, e.g. `'A'`, `'LEFT'`"
+			},
+			"returns": "Bool",
+			"example": "if touchPadJustPressed('A') then end"
+		},
+		"touchPadPressed": {
+			"args": "button",
+			"text": "Whether a touchpad button is currently held.",
+			"params": {
+				"button": "`String` Touchpad button name"
+			},
+			"returns": "Bool",
+			"example": "if touchPadPressed('LEFT') then end"
+		},
+		"touchPadJustReleased": {
+			"args": "button",
+			"text": "Whether a touchpad button was released this frame.",
+			"params": {
+				"button": "`String` Touchpad button name"
+			},
+			"returns": "Bool",
+			"example": "if touchPadJustReleased('A') then end"
+		},
+		"touchPadReleased": {
+			"args": "button",
+			"text": "Whether a touchpad button is not held.",
+			"params": {
+				"button": "`String` Touchpad button name"
+			},
+			"returns": "Bool",
+			"example": "if touchPadReleased('A') then end"
+		},
+		"touchJustPressed": {
+			"args": "",
+			"text": "Whether the screen was touched this frame.",
+			"params": {},
+			"returns": "Bool",
+			"example": "if touchJustPressed() then end"
+		},
+		"touchPressed": {
+			"args": "",
+			"text": "Whether the screen is currently being touched.",
+			"params": {},
+			"returns": "Bool",
+			"example": "if touchPressed() then end"
+		},
+		"touchJustReleased": {
+			"args": "",
+			"text": "Whether a touch was released this frame.",
+			"params": {},
+			"returns": "Bool",
+			"example": "if touchJustReleased() then end"
+		},
+		"touchReleased": {
+			"args": "",
+			"text": "Whether the screen is not being touched.",
+			"params": {},
+			"returns": "Bool",
+			"example": "if touchReleased() then end"
+		},
+		"touchPressedObject": {
+			"args": "object, ?camera",
+			"text": "Whether a touch is held on this object.",
+			"params": {
+				"object": "`String` Sprite tag to test against",
+				"camera": "`String` Camera whose space to use for the hit test (optional)"
+			},
+			"returns": "Bool",
+			"example": "if touchPressedObject('playButton') then end"
+		},
+		"touchJustPressedObject": {
+			"args": "object, ?camera",
+			"text": "Whether a touch was pressed on this object this frame.",
+			"params": {
+				"object": "`String` Sprite tag",
+				"camera": "`String` Camera for the hit test (optional)"
+			},
+			"returns": "Bool",
+			"example": "if touchJustPressedObject('playButton') then end"
+		},
+		"touchJustReleasedObject": {
+			"args": "object, ?camera",
+			"text": "Whether a touch was released over this object this frame.",
+			"params": {
+				"object": "`String` Sprite tag",
+				"camera": "`String` Camera for the hit test (optional)"
+			},
+			"returns": "Bool",
+			"example": "if touchJustReleasedObject('playButton') then end"
+		},
+		"touchReleasedObject": {
+			"args": "object, ?camera",
+			"text": "Whether a touch is released (not held) over this object.",
+			"params": {
+				"object": "`String` Sprite tag",
+				"camera": "`String` Camera for the hit test (optional)"
+			},
+			"returns": "Bool",
+			"example": "if touchReleasedObject('playButton') then end"
+		},
+		"touchPressedObjectComplex": {
+			"args": "object, ?camera",
+			"text": "Rotation-aware version of `touchPressedObject`.",
+			"params": {
+				"object": "`String` Sprite tag",
+				"camera": "`String` Camera for the hit test (optional)"
+			},
+			"returns": "Bool",
+			"example": "if touchPressedObjectComplex('arrow') then end"
+		},
+		"touchJustPressedObjectComplex": {
+			"args": "object, ?camera",
+			"text": "Rotation-aware version of `touchJustPressedObject`.",
+			"params": {
+				"object": "`String` Sprite tag",
+				"camera": "`String` Camera for the hit test (optional)"
+			},
+			"returns": "Bool",
+			"example": "if touchJustPressedObjectComplex('arrow') then end"
+		},
+		"touchJustReleasedObjectComplex": {
+			"args": "object, ?camera",
+			"text": "Rotation-aware version of `touchJustReleasedObject`.",
+			"params": {
+				"object": "`String` Sprite tag",
+				"camera": "`String` Camera for the hit test (optional)"
+			},
+			"returns": "Bool",
+			"example": "if touchJustReleasedObjectComplex('arrow') then end"
+		},
+		"touchReleasedObjectComplex": {
+			"args": "object, ?camera",
+			"text": "Rotation-aware version of `touchReleasedObject`.",
+			"params": {
+				"object": "`String` Sprite tag",
+				"camera": "`String` Camera for the hit test (optional)"
+			},
+			"returns": "Bool",
+			"example": "if touchReleasedObjectComplex('arrow') then end"
+		},
+		"touchOverlapsObject": {
+			"args": "object, ?camera",
+			"text": "Whether a touch point is currently over this object, regardless of press state.",
+			"params": {
+				"object": "`String` Sprite tag",
+				"camera": "`String` Camera for the hit test (optional)"
+			},
+			"returns": "Bool",
+			"example": "if touchOverlapsObject('hitZone') then end"
+		},
+		"touchOverlapsObjectComplex": {
+			"args": "object, ?camera",
+			"text": "Rotation-aware version of `touchOverlapsObject`.",
+			"params": {
+				"object": "`String` Sprite tag",
+				"camera": "`String` Camera for the hit test (optional)"
+			},
+			"returns": "Bool",
+			"example": "if touchOverlapsObjectComplex('hitZone') then end"
+		},
+		"minimizeWindow": {
+			"args": "",
+			"text": "Minimizes the app (Android only).",
+			"params": {},
+			"example": "minimizeWindow()"
+		},
+		"showToast": {
+			"args": "text, duration, ?xOffset, ?yOffset",
+			"text": "Shows an Android toast notification.",
+			"params": {
+				"text": "`String` Message to show",
+				"duration": "`Int` How long to show it (Android toast length)",
+				"xOffset": "`Int` Horizontal offset (default 0)",
+				"yOffset": "`Int` Vertical offset (default 0)"
+			},
+			"example": "showToast('Saved!', 1)"
+		},
+		"playLuaVideoSprite": {
+			"args": "tag, path, ?x, ?y, ?front",
+			"text": "Plays a video. Re-using a tag removes the previous video first. Fires `onVideoFinished(tag)` when the video ends.",
+			"params": {
+				"tag": "`String` Unique video identifier",
+				"path": "`String` Video file path under `videos/` (no extension)",
+				"x": "`Float` X position (default 0)",
+				"y": "`Float` Y position (default 0)",
+				"front": "`Bool` If true, renders on top of all sprites (default false)"
+			},
+			"example": "playLuaVideoSprite('intro', 'cutscenes/intro', 0, 0, true)"
+		},
+		"pauseLuaVideo": {
+			"args": "tag",
+			"text": "Pauses a playing video. Does nothing if the video doesn't exist.",
+			"params": {
+				"tag": "`String` Tag of the video to pause"
+			},
+			"example": "pauseLuaVideo('intro')"
+		},
+		"resumeLuaVideo": {
+			"args": "tag",
+			"text": "Resumes a paused video. Does nothing if the video doesn't exist.",
+			"params": {
+				"tag": "`String` Tag of the video to resume"
+			},
+			"example": "resumeLuaVideo('intro')"
+		},
+		"removeLuaVideo": {
+			"args": "tag",
+			"text": "Removes a video from the display and destroys it.",
+			"params": {
+				"tag": "`String` Tag of the video to remove"
+			},
+			"example": "removeLuaVideo('intro')"
+		},
+		"forceRemoveLuaVideo": {
+			"args": "tag",
+			"text": "Immediately removes a video from the display and destroys it, bypassing any safety delays.",
+			"params": {
+				"tag": "`String` Tag of the video to forcibly remove"
+			},
+			"example": "forceRemoveLuaVideo('intro')"
+		},
+		"luaVideoExists": {
+			"args": "tag",
+			"text": "Returns `true` if a video with this tag currently exists.",
+			"params": {
+				"tag": "`String` Tag to check"
+			},
+			"returns": "Bool",
+			"example": "if luaVideoExists('intro') then\n    removeLuaVideo('intro')\nend"
+		},
+		"isLuaVideoPlaying": {
+			"args": "tag",
+			"text": "Returns `true` if the video is currently playing.",
+			"params": {
+				"tag": "`String` Tag to check"
+			},
+			"returns": "Bool",
+			"example": "if isLuaVideoPlaying('intro') then\n    pauseLuaVideo('intro')\nend"
+		},
+		"setLuaVideoVolume": {
+			"args": "tag, volume",
+			"text": "Sets the volume of a video.",
+			"params": {
+				"tag": "`String` Tag of the video",
+				"volume": "`Float` Volume 0–1"
+			},
+			"example": "setLuaVideoVolume('intro', 0.5)"
+		},
+		"getLuaVideoDuration": {
+			"args": "tag",
+			"text": "Returns the total duration of a video in seconds.",
+			"params": {
+				"tag": "`String` Tag of the video"
+			},
+			"returns": "Float — duration in seconds (0 if not found)",
+			"example": "local dur = getLuaVideoDuration('intro')"
+		},
+		"getLuaVideoTime": {
+			"args": "tag",
+			"text": "Returns the current playback position of a video in seconds.",
+			"params": {
+				"tag": "`String` Tag of the video"
+			},
+			"returns": "Float — current position in seconds (0 if not found)",
+			"example": "local t = getLuaVideoTime('intro')"
+		},
+		"setLuaVideoRate": {
+			"args": "tag, rate",
+			"text": "Sets the playback speed of a video.",
+			"params": {
+				"tag": "`String` Tag of the video",
+				"rate": "`Float` Playback speed multiplier (1 = normal)"
+			},
+			"example": "setLuaVideoRate('intro', 1.5)"
+		},
+		"getLuaVideoRate": {
+			"args": "tag",
+			"text": "Returns the current playback speed multiplier of a video.",
+			"params": {
+				"tag": "`String` Tag of the video"
+			},
+			"returns": "Float — playback speed multiplier (1.0 if not found)",
+			"example": "local r = getLuaVideoRate('intro')"
+		},
+		"setLuaVideoTime": {
+			"args": "tag, time",
+			"text": "Jumps to a position in the video.",
+			"params": {
+				"tag": "`String` Video tag",
+				"time": "`Float` Position in seconds"
+			},
+			"example": "setLuaVideoTime('intro', 12.5)"
+		},
+		"setLuaVideoLooped": {
+			"args": "tag, loop",
+			"text": "Repeats the video. `onVideoFinished` is not called while it does.",
+			"params": {
+				"tag": "`String` Video tag",
+				"loop": "`Bool` Whether it starts again when it ends"
+			},
+			"example": "playLuaVideoSprite('bg', 'rain')\nsetLuaVideoLooped('bg', true)"
+		},
+		"getLuaVideoAudioTracks": {
+			"args": "tag",
+			"text": "Names of the audio tracks. A track without one is `''`.",
+			"params": {
+				"tag": "`String` Video tag"
+			},
+			"returns": "Table",
+			"example": "for i, name in getLuaVideoAudioTracks('intro') do debugPrint(i..': '..name) end"
+		},
+		"setLuaVideoAudioTrack": {
+			"args": "tag, track",
+			"text": "Changes the audio track.",
+			"params": {
+				"tag": "`String` Video tag",
+				"track": "`Int` Number of the track in `getLuaVideoAudioTracks`, from 1. `0` for none"
+			},
+			"example": "setLuaVideoAudioTrack('intro', 2)"
+		},
+		"getLuaVideoSubtitleTracks": {
+			"args": "tag",
+			"text": "Names of the subtitle tracks.",
+			"params": {
+				"tag": "`String` Video tag"
+			},
+			"returns": "Table",
+			"example": "local languages = getLuaVideoSubtitleTracks('intro')"
+		},
+		"setLuaVideoSubtitleTrack": {
+			"args": "tag, track",
+			"text": "Changes the subtitle track.",
+			"params": {
+				"tag": "`String` Video tag",
+				"track": "`Int` Number of the track, from 1. `0` for none"
+			},
+			"example": "setLuaVideoSubtitleTrack('intro', 1)"
+		},
+		"getLuaVideoSubtitle": {
+			"args": "tag",
+			"text": "What the subtitles say right now.",
+			"params": {
+				"tag": "`String` Video tag"
+			},
+			"returns": "String",
+			"example": "setTextString('subs', getLuaVideoSubtitle('intro'))"
+		},
+		"changeDiscordPresence": {
+			"args": "details, state, ?smallImageKey, ?hasStartTimestamp, ?endTimestamp",
+			"text": "Updates the Discord Rich Presence shown on the player's profile.",
+			"params": {
+				"details": "`String` Top line — what the player is doing",
+				"state": "`String` Second line; may be nil",
+				"smallImageKey": "`String` Key of a small image to overlay on the art (optional)",
+				"hasStartTimestamp": "`Bool` Show elapsed time counting up from now (optional)",
+				"endTimestamp": "`Float` Unix time to count down to (used with `hasStartTimestamp`) (optional)"
+			},
+			"example": "changeDiscordPresence('Playing a custom song', 'Hard difficulty')"
+		},
+		"changeDiscordClientID": {
+			"args": "?id",
+			"text": "Changes the Discord application the Rich Presence connects to, which controls the app name and art assets.",
+			"params": {
+				"id": "`String` New Discord application client ID; omit to restore the default (optional)"
+			},
+			"example": "changeDiscordClientID('1482658467125661818')"
+		}
+	},
+	"callbacks": {
+		"new": {
+			"args": "...",
+			"types": "the `args`",
+			"text": "Only in a scripted state or substate: what it was opened with."
+		},
+		"onCreate": {
+			"args": "",
+			"text": "Set up sprites, tweens and state here."
+		},
+		"onCreatePost": {
+			"args": "",
+			"text": "After create() is done."
+		},
+		"onUpdate": {
+			"args": "elapsed",
+			"types": "Float",
+			"text": "Every frame, before the state updates."
+		},
+		"onUpdatePost": {
+			"args": "elapsed",
+			"types": "Float",
+			"text": "Every frame, after the state updates."
+		},
+		"onOpenSubState": {
+			"args": "",
+			"text": "A substate opens."
+		},
+		"onCloseSubState": {
+			"args": "",
+			"text": "A substate closes."
+		},
+		"onDestroy": {
+			"args": "",
+			"text": "The script is removed. Clean up here."
+		},
+		"onStateCreatePre": {
+			"args": "state",
+			"types": "State",
+			"text": "A new state is about to be created. Only for global scripts, as the state has no scripts yet."
+		},
+		"onStateSwitchPre": {
+			"args": "",
+			"text": "The game is about to switch states."
+		},
+		"onStateSwitchPost": {
+			"args": "",
+			"text": "The game switched states."
+		},
+		"onDrawPre": {
+			"args": "",
+			"text": "Before the game draws a frame."
+		},
+		"onDrawPost": {
+			"args": "",
+			"text": "After the game draws a frame."
+		},
+		"onFocusLost": {
+			"args": "",
+			"text": "The window or tab lost focus."
+		},
+		"onFocusGained": {
+			"args": "",
+			"text": "The window or tab got focus back."
+		},
+		"onGameResized": {
+			"args": "width, height",
+			"types": "Int, Int",
+			"text": "The window was resized."
+		},
+		"onStepHit": {
+			"args": "",
+			"text": "Every step (a quarter of a beat)."
+		},
+		"onBeatHit": {
+			"args": "",
+			"text": "Every beat."
+		},
+		"onSectionHit": {
+			"args": "",
+			"text": "Every section."
+		},
+		"onStartCountdown": {
+			"args": "",
+			"text": "The countdown is about to start. Return `Function_Stop` to cancel it."
+		},
+		"onCountdownStarted": {
+			"args": "",
+			"text": "The countdown started."
+		},
+		"onCountdownTick": {
+			"args": "counter",
+			"types": "Int",
+			"text": "Each countdown tick: 0 to 3 for \"3, 2, 1, Go\", then 4."
+		},
+		"onSongStart": {
+			"args": "",
+			"text": "The song starts playing."
+		},
+		"onEndSong": {
+			"args": "",
+			"text": "The song is ending. Return `Function_Stop` to cancel it."
+		},
+		"onPause": {
+			"args": "",
+			"text": "The game is about to pause. Return `Function_Stop` to cancel it."
+		},
+		"onPausePost": {
+			"args": "",
+			"text": "The game paused."
+		},
+		"onResume": {
+			"args": "",
+			"text": "The game is about to go on."
+		},
+		"onResumePost": {
+			"args": "",
+			"text": "The game goes on."
+		},
+		"onRecalculateRating": {
+			"args": "",
+			"text": "The rating is about to be recalculated. Return `Function_Stop` to cancel it. Use it to set your own rating."
+		},
+		"preUpdateScore": {
+			"args": "",
+			"text": "The score text is about to update. Return `Function_Stop` to cancel it."
+		},
+		"onUpdateScore": {
+			"args": "",
+			"text": "The score text was updated."
+		},
+		"onMoveCamera": {
+			"args": "target",
+			"types": "String",
+			"text": "The camera moves to `\"dad\"`, `\"boyfriend\"` or `\"gf\"`."
+		},
+		"onSpawnNote": {
+			"args": "id, data, type, sustain, strumTime",
+			"types": "Int, Int, String, Bool, Float",
+			"text": "A note spawns."
+		},
+		"goodNoteHitPre": {
+			"args": "id, data, type, sustain",
+			"types": "Int, Int, String, Bool",
+			"text": "The player is about to hit a note."
+		},
+		"goodNoteHit": {
+			"args": "id, data, type, sustain",
+			"types": "Int, Int, String, Bool",
+			"text": "The player hit a note."
+		},
+		"opponentNoteHitPre": {
+			"args": "id, data, type, sustain",
+			"types": "Int, Int, String, Bool",
+			"text": "The opponent is about to hit a note."
+		},
+		"opponentNoteHit": {
+			"args": "id, data, type, sustain",
+			"types": "Int, Int, String, Bool",
+			"text": "The opponent hit a note."
+		},
+		"noteMiss": {
+			"args": "id, data, type, sustain",
+			"types": "Int, Int, String, Bool",
+			"text": "The player missed a note."
+		},
+		"noteMissPress": {
+			"args": "direction",
+			"types": "Int",
+			"text": "The player pressed with no note to hit and ghost tapping off."
+		},
+		"onKeyPressPre": {
+			"args": "direction",
+			"types": "Int",
+			"text": "A gameplay key is about to be handled. Return `Function_Stop` to cancel it."
+		},
+		"onKeyPress": {
+			"args": "direction",
+			"types": "Int",
+			"text": "A gameplay key was pressed."
+		},
+		"onKeyReleasePre": {
+			"args": "direction",
+			"types": "Int",
+			"text": "A gameplay key release is about to be handled. Return `Function_Stop` to cancel it."
+		},
+		"onKeyRelease": {
+			"args": "direction",
+			"types": "Int",
+			"text": "A gameplay key was released."
+		},
+		"onGhostTap": {
+			"args": "direction",
+			"types": "Int",
+			"text": "A key was pressed with no note to hit, whether or not ghost tapping is on."
+		},
+		"onButtonPressPre": {
+			"args": "lane",
+			"types": "Int",
+			"text": "A touch button is about to be handled."
+		},
+		"onButtonPress": {
+			"args": "lane",
+			"types": "Int",
+			"text": "A touch button was pressed."
+		},
+		"onButtonReleasePre": {
+			"args": "lane",
+			"types": "Int",
+			"text": "A touch button release is about to be handled."
+		},
+		"onButtonRelease": {
+			"args": "lane",
+			"types": "Int",
+			"text": "A touch button was released."
+		},
+		"onEventPushed": {
+			"args": "name, value1, value2, strumTime",
+			"types": "String, String, String, Float",
+			"text": "An event is loaded from the chart."
+		},
+		"eventEarlyTrigger": {
+			"args": "name, value1, value2, strumTime",
+			"types": "String, String, String, Float",
+			"text": "Return how many milliseconds early the event should trigger."
+		},
+		"onEvent": {
+			"args": "name, value1, value2, strumTime",
+			"types": "String, String, String, Float",
+			"text": "An event triggers."
+		},
+		"onDialogueStart": {
+			"args": "",
+			"text": "A pixel conversation started."
+		},
+		"onDialogueEnd": {
+			"args": "",
+			"text": "A pixel conversation ended."
+		},
+		"onNextDialogue": {
+			"args": "count",
+			"types": "Int",
+			"text": "The dialogue moved to its next line."
+		},
+		"onSkipDialogue": {
+			"args": "count",
+			"types": "Int",
+			"text": "The dialogue was skipped."
+		},
+		"onGameOver": {
+			"args": "",
+			"text": "The player is about to die. Return `Function_Stop` to cancel it."
+		},
+		"onGameOverStart": {
+			"args": "",
+			"text": "The game over screen started."
+		},
+		"onGameOverMusicStart": {
+			"args": "",
+			"text": "The game over music started."
+		},
+		"onGameOverConfirm": {
+			"args": "retry",
+			"types": "Bool",
+			"text": "The player confirmed: `true` to retry, `false` to leave."
+		},
+		"onTweenCompleted": {
+			"args": "tag, vars",
+			"types": "String, String",
+			"text": "A tagged tween finished. `vars` is the object it tweened."
+		},
+		"onTimerCompleted": {
+			"args": "tag, loops, loopsLeft",
+			"types": "String, Int, Int",
+			"text": "A tagged timer finished a loop."
+		},
+		"onSoundFinished": {
+			"args": "tag",
+			"types": "String",
+			"text": "A tagged sound finished."
+		},
+		"onTypeTextCompleted": {
+			"args": "tag",
+			"types": "String",
+			"text": "A typed text is all there."
+		},
+		"onVideoFinished": {
+			"args": "tag",
+			"types": "String",
+			"text": "A tagged video finished."
+		},
+		"onStartIntro": {
+			"args": "",
+			"text": "Title screen: the intro starts."
+		},
+		"onSkipIntro": {
+			"args": "",
+			"text": "Title screen: the intro was skipped."
+		},
+		"onChangeSelection": {
+			"args": "",
+			"text": "Main menu, Freeplay, pause menu and gameplay changers: the selection changed."
+		},
+		"onChangeDifficulty": {
+			"args": "",
+			"text": "Story menu and Freeplay: the difficulty changed."
+		},
+		"onChangeWeek": {
+			"args": "",
+			"text": "Story menu: the week changed."
+		},
+		"onSelectWeek": {
+			"args": "",
+			"text": "Story menu: a week was chosen."
+		},
+		"onChangeSelectedMod": {
+			"args": "",
+			"text": "Mods menu: the selected mod changed."
+		},
+		"onChangeSelectedButton": {
+			"args": "",
+			"text": "Mods menu: the selected button changed."
+		},
+		"onReloadMods": {
+			"args": "",
+			"text": "Mods menu: the mods are reloaded."
+		},
+		"onOK": {
+			"args": "",
+			"text": "Prompt: OK was pressed."
+		},
+		"onNO": {
+			"args": "",
+			"text": "Prompt: No was pressed."
+		},
+		"onCustomSubstateCreate": {
+			"args": "name",
+			"types": "String",
+			"text": "It opens. `onCustomSubstateCreatePost` is called after."
+		},
+		"onCustomSubstateUpdate": {
+			"args": "name, elapsed",
+			"types": "String, Float",
+			"text": "Every frame. `onCustomSubstateUpdatePost` is called after."
+		},
+		"onCustomSubstateDestroy": {
+			"args": "name",
+			"types": "String",
+			"text": "It closes."
+		}
+	},
+	"variables": {
+		"luaDebugMode": {
+			"type": "Bool",
+			"text": "Shows errors on screen"
+		},
+		"luaDeprecatedWarnings": {
+			"type": "Bool",
+			"text": "Deprecation warnings"
+		},
+		"scriptName": {
+			"type": "String",
+			"text": "Current script path"
+		},
+		"modFolder": {
+			"type": "String",
+			"text": "Folder of the mod the script is in"
+		},
+		"scoreZoom": {
+			"type": "Bool",
+			"text": "Score text zooms on hits"
+		},
+		"currentModDirectory": {
+			"type": "String",
+			"text": "Active mod directory"
+		},
+		"version": {
+			"type": "String",
+			"text": "Psych Engine version"
+		},
+		"shadowVersion": {
+			"type": "String",
+			"text": "Shadow Engine version"
+		},
+		"buildTarget": {
+			"type": "String",
+			"text": "Platform name"
+		},
+		"screenWidth": {
+			"type": "Int",
+			"text": "Game width"
+		},
+		"screenHeight": {
+			"type": "Int",
+			"text": "Game height"
+		},
+		"songName": {
+			"type": "String",
+			"text": "Current song name"
+		},
+		"songPath": {
+			"type": "String",
+			"text": "Formatted song path"
+		},
+		"bpm": {
+			"type": "Float",
+			"text": "Starting BPM"
+		},
+		"scrollSpeed": {
+			"type": "Float",
+			"text": "Note scroll speed"
+		},
+		"songLength": {
+			"type": "Int",
+			"text": "Duration in ms"
+		},
+		"startedCountdown": {
+			"type": "Bool",
+			"text": "Countdown started?"
+		},
+		"seenCutscene": {
+			"type": "Bool",
+			"text": "Cutscene already played?"
+		},
+		"loadedSongName": {
+			"type": "String",
+			"text": "Name of the loaded song"
+		},
+		"loadedSongPath": {
+			"type": "String",
+			"text": "Its folder name"
+		},
+		"inGameOver": {
+			"type": "Bool",
+			"text": "On game over screen?"
+		},
+		"hasVocals": {
+			"type": "Bool",
+			"text": "Song has vocals?"
+		},
+		"curStage": {
+			"type": "String",
+			"text": "Current stage name"
+		},
+		"isStoryMode": {
+			"type": "Bool",
+			"text": "In story mode?"
+		},
+		"difficulty": {
+			"type": "Int",
+			"text": "0=Easy,1=Normal,2=Hard"
+		},
+		"difficultyName": {
+			"type": "String",
+			"text": "Display name"
+		},
+		"weekRaw": {
+			"type": "Int",
+			"text": "Week ID"
+		},
+		"week": {
+			"type": "String",
+			"text": "Week folder name"
+		},
+		"curBpm": {
+			"type": "Float",
+			"text": "Current section BPM"
+		},
+		"crochet": {
+			"type": "Float",
+			"text": "Beat duration (ms)"
+		},
+		"stepCrochet": {
+			"type": "Float",
+			"text": "Step duration (ms)"
+		},
+		"curSection": {
+			"type": "Int",
+			"text": "Current section"
+		},
+		"curBeat": {
+			"type": "Int",
+			"text": "Current beat"
+		},
+		"curStep": {
+			"type": "Int",
+			"text": "Current step"
+		},
+		"curDecBeat": {
+			"type": "Float",
+			"text": "Decimal beat"
+		},
+		"curDecStep": {
+			"type": "Float",
+			"text": "Decimal step"
+		},
+		"mustHitSection": {
+			"type": "Bool",
+			"text": "Player's section?"
+		},
+		"altAnim": {
+			"type": "Bool",
+			"text": "Alt animation?"
+		},
+		"gfSection": {
+			"type": "Bool",
+			"text": "GF section?"
+		},
+		"score": {
+			"type": "Int",
+			"text": "Current score"
+		},
+		"misses": {
+			"type": "Int",
+			"text": "Mistakes count"
+		},
+		"hits": {
+			"type": "Int",
+			"text": "Hits count"
+		},
+		"combo": {
+			"type": "Int",
+			"text": "Current combo"
+		},
+		"rating": {
+			"type": "Float",
+			"text": "0-1 percentage"
+		},
+		"ratingName": {
+			"type": "String",
+			"text": "Sick!/Good/etc."
+		},
+		"ratingFC": {
+			"type": "String",
+			"text": "FC status"
+		},
+		"totalPlayed": {
+			"type": "Int",
+			"text": "Notes that counted for the rating"
+		},
+		"totalNotesHit": {
+			"type": "Float",
+			"text": "How well they were hit, added up"
+		},
+		"deaths": {
+			"type": "Int",
+			"text": "Times the player died in this song"
+		},
+		"healthGainMult": {
+			"type": "Float",
+			"text": "Health gain multiplier"
+		},
+		"healthLossMult": {
+			"type": "Float",
+			"text": "Health loss multiplier"
+		},
+		"playbackRate": {
+			"type": "Float",
+			"text": "Song speed"
+		},
+		"instakillOnMiss": {
+			"type": "Bool",
+			"text": "Die on miss?"
+		},
+		"practice": {
+			"type": "Bool",
+			"text": "Practice mode?"
+		},
+		"botPlay": {
+			"type": "Bool",
+			"text": "Bot playing?"
+		},
+		"guitarHeroSustains": {
+			"type": "Bool",
+			"text": "GH sustains?"
+		},
+		"downscroll": {
+			"type": "Bool",
+			"text": "Downscroll"
+		},
+		"middlescroll": {
+			"type": "Bool",
+			"text": "Middlescroll"
+		},
+		"framerate": {
+			"type": "Int",
+			"text": "Target FPS"
+		},
+		"ghostTapping": {
+			"type": "Bool",
+			"text": "Ghost tapping"
+		},
+		"hideHud": {
+			"type": "Bool",
+			"text": "Hide HUD"
+		},
+		"timeBarType": {
+			"type": "String",
+			"text": "Time bar display"
+		},
+		"cameraZoomOnBeat": {
+			"type": "Bool",
+			"text": "Zoom on beat"
+		},
+		"flashingLights": {
+			"type": "Bool",
+			"text": "Flashing effects"
+		},
+		"noteOffset": {
+			"type": "Int",
+			"text": "Note offset ms"
+		},
+		"healthBarAlpha": {
+			"type": "Float",
+			"text": "Health bar opacity"
+		},
+		"noResetButton": {
+			"type": "Bool",
+			"text": "No reset bind"
+		},
+		"lowQuality": {
+			"type": "Bool",
+			"text": "Low quality mode"
+		},
+		"shadersEnabled": {
+			"type": "Bool",
+			"text": "Shaders on/off"
+		},
+		"noteSkin": {
+			"type": "String",
+			"text": "Note skin name"
+		},
+		"noteSkinPostfix": {
+			"type": "String",
+			"text": "Skin postfix"
+		},
+		"splashSkin": {
+			"type": "String",
+			"text": "Splash skin"
+		},
+		"splashSkinPostfix": {
+			"type": "String",
+			"text": "Splash postfix"
+		},
+		"splashAlpha": {
+			"type": "Float",
+			"text": "Splash opacity"
+		},
+		"Function_StopLua": {
+			"type": "String",
+			"text": "Stop current Lua callback chain"
+		},
+		"Function_StopHScript": {
+			"type": "String",
+			"text": "Stop current HScript chain"
+		},
+		"Function_StopAll": {
+			"type": "String",
+			"text": "Stop all callback chains"
+		},
+		"Function_Stop": {
+			"type": "String",
+			"text": "Cancel current action (e.g. endSong)"
+		},
+		"Function_Continue": {
+			"type": "String",
+			"text": "Continue callback chain"
+		},
+		"inChartEditor": {
+			"type": "Bool",
+			"text": "In chart editor?"
+		},
+		"cameraX": {
+			"type": "Float",
+			"text": "Camera X position"
+		},
+		"cameraY": {
+			"type": "Float",
+			"text": "Camera Y position"
+		},
+		"difficultyPath": {
+			"type": "String",
+			"text": "Lowercase difficulty with hyphen prefix"
+		},
+		"difficultyNameTranslation": {
+			"type": "String",
+			"text": "Same as `difficultyName`"
+		},
+		"isErect": {
+			"type": "Bool",
+			"text": "Playing an Erect or Nightmare chart"
+		},
+		"defaultBoyfriendX": {
+			"type": "Float",
+			"text": "Default boyfriend group position from stage JSON"
+		},
+		"defaultBoyfriendY": {
+			"type": "Float",
+			"text": "Default boyfriend group position from stage JSON"
+		},
+		"defaultOpponentX": {
+			"type": "Float",
+			"text": "Default opponent group position from stage JSON"
+		},
+		"defaultOpponentY": {
+			"type": "Float",
+			"text": "Default opponent group position from stage JSON"
+		},
+		"defaultGirlfriendX": {
+			"type": "Float",
+			"text": "Default girlfriend group position from stage JSON"
+		},
+		"defaultGirlfriendY": {
+			"type": "Float",
+			"text": "Default girlfriend group position from stage JSON"
+		},
+		"boyfriendName": {
+			"type": "String",
+			"text": "Current player character JSON name"
+		},
+		"dadName": {
+			"type": "String",
+			"text": "Current opponent character JSON name"
+		},
+		"gfName": {
+			"type": "String",
+			"text": "Current girlfriend character JSON name"
+		},
+		"lowpass": {
+			"type": "cutoff Hz, order (1)",
+			"text": "cutoffFrequency"
+		},
+		"highpass": {
+			"type": "cutoff Hz, order (1)",
+			"text": "cutoffFrequency"
+		},
+		"bandpass": {
+			"type": "cutoff Hz, order (2)",
+			"text": "cutoffFrequency"
+		},
+		"notch": {
+			"type": "frequency Hz, q (1)",
+			"text": "frequency, q"
+		},
+		"peak": {
+			"type": "frequency Hz, gain dB, q (1)",
+			"text": "frequency, gainDB, q"
+		},
+		"lowshelf": {
+			"type": "frequency Hz, gain dB, slope (1)",
+			"text": "frequency, gainDB, shelfSlope"
+		},
+		"highshelf": {
+			"type": "frequency Hz, gain dB, slope (1)",
+			"text": "frequency, gainDB, shelfSlope"
+		},
+		"delay": {
+			"type": "seconds, decay (0.5)",
+			"text": "decay"
+		},
+		"reverb": {
+			"type": "room size, damping, wet volume (0 to 1)",
+			"text": "roomSize, damping, width, wetVolume, dryVolume, mode"
+		},
+		"io": {
+			"text": "`open`, `lines`, `popen`, `tmpfile`, `read`, `write`, `input`, `output`, `close`, `flush`, `type`, `stdin`, `stdout`, `stderr`"
+		},
+		"file": {
+			"text": "`read`, `write`, `lines`, `seek`, `flush`, `setvbuf`, `close`. Open pictures and other files that are not text with `'rb'` or `'wb'`."
+		},
+		"os": {
+			"text": "`execute`, `exit`, `getenv`, `remove`, `rename`, `tmpname`, `setlocale`, `time`, `date`, `clock`, `difftime`. `exit` closes the game after the current frame."
+		},
+		"bit": {
+			"text": "`band`, `bor`, `bxor`, `bnot`, `lshift`, `rshift`, `arshift`, `rol`, `ror`, `bswap`, `tobit`, `tohex`"
+		},
+		"code": {
+			"text": "`require`, `package`, `loadstring`, `load`, `loadfile`, `dofile`"
+		},
+		"debug": {
+			"text": "`getinfo`, `getlocal`, `getupvalue`, `setupvalue`, `getmetatable`, `setmetatable`, `getregistry`, `traceback`, `sethook`, `gethook`"
+		},
+		"string": {
+			"text": "`dump`, next to all that Luau has"
+		},
+		"More": {
+			"text": "`collectgarbage`, `jit.os`, `jit.arch`, and `ffi` to call C (not on the web)"
+		},
+		"mobileC": {
+			"type": "Bool",
+			"text": "Whether mobile controls are active (`Controls.instance.mobileC`)"
+		},
+		"mobileControlsMode": {
+			"type": "String",
+			"text": "Current mode name: `'left'`, `'right'`, `'custom'`, `'hitbox'`, `'none'`, or `'unknown'`"
+		},
+		"isAndroidTV": {
+			"text": "Is the device an Android TV?"
+		},
+		"isTablet": {
+			"text": "Is the device a tablet?"
+		},
+		"isRooted": {
+			"text": "Is the device rooted? Apps that hide the root from the game hide it here too."
+		},
+		"isChromebook": {
+			"text": "Is the device a Chromebook?"
+		},
+		"isDeXMode": {
+			"text": "Is Samsung DeX active?"
+		},
+		"isDolbyAtmos": {
+			"text": "Does the device support Dolby Atmos?"
+		},
+		"backJustPressed": {
+			"text": "Android back-button states"
+		},
+		"backPressed": {
+			"text": "Android back-button states"
+		},
+		"backJustReleased": {
+			"text": "Android back-button states"
+		},
+		"menuJustPressed": {
+			"text": "Android menu-button states"
+		},
+		"menuPressed": {
+			"text": "Android menu-button states"
+		},
+		"menuJustReleased": {
+			"text": "Android menu-button states"
+		}
+	}
+}

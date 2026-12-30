@@ -1,3 +1,5 @@
+import { isPhone } from '../mobile/app';
+
 /**
  * Shadow Code does what these are for, or they need things that only VS Code has. A publisher means all of theirs.
  */
@@ -25,6 +27,8 @@ export const defaultSettings:Record<string, unknown> = {
 export const defaultLayout:Record<string, unknown> = {
 	'workbench.activity.showAccounts': false,
 	'workspaces.dontPromptToOpen': true,
+	// What a suggestion does, next to the list. Phones have no room for it with the keyboard, an arrow opens it there.
+	expandSuggestionDocs: !isPhone,
 	'workbench.statusbar.hidden': JSON.stringify(['status.workbench.keyboardLayout'])
 };
 

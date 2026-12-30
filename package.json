@@ -6,6 +6,7 @@
 		"dev": "vite",
 		"build": "tsc && vite build",
 		"check": "tsc",
+		"docs": "node updateDocs.mjs",
 		"test": "vitest run"
 	},
 	"dependencies": {

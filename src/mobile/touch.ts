@@ -1,4 +1,5 @@
 import { getService } from '@codingame/monaco-vscode-api';
+import { EventType } from '@codingame/monaco-vscode-api/vscode/vs/base/browser/touch';
 import { IContextViewService } from '@codingame/monaco-vscode-api/vscode/vs/platform/contextview/browser/contextView.service';
 import './layout.css';
 import { fixScrolling } from './scrolling';
@@ -9,6 +10,24 @@ export async function registerTouch():Promise<void>
 	fixScrolling();
 	await registerSelection(document.querySelector<HTMLElement>('.part.editor')!);
 	await closeMenusOutside();
+	openExplanations();
+}
+
+/**
+ * The arrow of a suggestion only listens to a mouse, a tap would insert the suggestion.
+ */
+function openExplanations():void
+{
+	document.addEventListener(EventType.Tap, (event) =>
+	{
+		const {initialTarget} = event as Event & { initialTarget?:EventTarget };
+		const arrow:HTMLElement | null = initialTarget instanceof HTMLElement ? initialTarget.closest<HTMLElement>('.suggest-widget .readMore') : null;
+		if (!arrow)
+			return;
+
+		event.stopImmediatePropagation();
+		arrow.click();
+	}, {capture: true});
 }
 
 /**

@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
 import { type Problem, findEmbeddedProblems, findHScriptProblems, findLuaProblems, readLuaMessages, toCharacter } from './checks';
+import { addDocs, describe, describeArgument, type Docs } from './docs';
+import docs from './docs.json';
 import { endsInHaxe, findAllHaxe, readHaxe } from './embeddedHaxe';
 import { isScript } from './scriptFiles';
 import { type ScriptNames, findCall, findOwn, findSimilar } from './scriptNames';
@@ -83,4 +85,19 @@ test('HScript in Lua', async () =>
 	const lua:string = "runHaxeCode('game.boyfrend')";
 	const found:Problem[] = await findEmbeddedProblems(lua, 'H 0 12 0 27 \n', names, async () => ({names: [{name: 'boyfrend', start: 0, end: 13, kind: 'member', owner: 'game'}]}));
 	expect(show(found, lua)).toEqual(['error boyfrend']);
+});
+
+test('explanations', () =>
+{
+	const all:Docs = docs;
+	expect(describe({name: 'onCreate', args: ''}, 'lua', all, true)).toBe('```lua\nfunction onCreate()\n\t-- ...\nend\n```\n\nSet up sprites, tweens and state here.');
+	expect(describe({name: 'makeLuaSprite', args: 'tag:String'}, 'lua', all, false)).toContain('- `tag`: `String` Unique sprite identifier');
+	expect(describe({name: 'toString', args: ''}, 'lua', all, false)).toBe('```lua\ntoString()\n```');
+	expect(describeArgument('makeLuaSprite', '?x:Float = 0', all)).toContain('Initial X position');
+
+	const {lua, callbacks} = addDocs({lua: [{name: 'getRandomBool'}, {name: 'bpm'}], hscript: [], callbacks: [{name: 'onEvent', lua: 'a, b, c, d', hscript: 'a, b, c, d'}, {name: 'onBeatHit', lua: 'x'}]}, all);
+	expect(lua).toEqual([{name: 'getRandomBool', args: ''}, {name: 'bpm'}]);
+	expect(callbacks.find(({name}) => name === 'onEvent')?.lua).toBe('name, value1, value2, strumTime');
+	expect(callbacks.find(({name}) => name === 'onBeatHit')?.lua).toBe('x');
+	expect(callbacks.some(({name}) => name === 'onFocusLost')).toBe(true);
 });

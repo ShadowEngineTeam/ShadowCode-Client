@@ -4,6 +4,7 @@ import type { AppInfo } from '../bridge/protocol';
 import { registerChecks } from './checks';
 import { endsInHaxe, findAllHaxe } from './embeddedHaxe';
 import { isScript } from './scriptFiles';
+import { addDocs, type Docs, describe, describeArgument } from './docs';
 import { type ScriptCallback, type ScriptLanguage, type ScriptName, type ScriptNames, findCall, findOwn } from './scriptNames';
 
 /**
@@ -29,6 +30,30 @@ const KEYWORDS:Record<ScriptLanguage, string[]> = {
 };
 
 /**
+ * Whole blocks for the keywords.
+ */
+const TEMPLATES:Record<ScriptLanguage, Record<string, string>> = {
+	lua: {
+		if: 'if ${1:condition} then\n\t$0\nend',
+		'if else': 'if ${1:condition} then\n\t$2\nelse\n\t$0\nend',
+		for: 'for ${1:i} = ${2:0}, ${3:3} do\n\t$0\nend',
+		'for pairs': 'for ${1:key}, ${2:value} in pairs(${3:table}) do\n\t$0\nend',
+		while: 'while ${1:condition} do\n\t$0\nend',
+		function: 'function ${1:name}($2)\n\t$0\nend',
+		'local function': 'local function ${1:name}($2)\n\t$0\nend'
+	},
+	hscript: {
+		if: 'if (${1:condition})\n{\n\t$0\n}',
+		'if else': 'if (${1:condition})\n{\n\t$2\n}\nelse\n{\n\t$0\n}',
+		for: 'for (${1:i} in ${2:0}...${3:4})\n{\n\t$0\n}',
+		'for each': 'for (${1:item} in ${2:list})\n{\n\t$0\n}',
+		while: 'while (${1:condition})\n{\n\t$0\n}',
+		function: 'function ${1:name}($2)\n{\n\t$0\n}',
+		switch: 'switch (${1:value})\n{\n\tcase ${2:0}:\n\t\t$0\n}'
+	}
+};
+
+/**
  * Lua and HScript. Neither needs a language server, the engine says what they can use.
  */
 export async function registerScripts(api:typeof vscode, bridge:Bridge, app:AppInfo):Promise<void>
@@ -41,11 +66,12 @@ export async function registerScripts(api:typeof vscode, bridge:Bridge, app:AppI
 	api.workspace.onDidOpenTextDocument(fixLanguage);
 	api.workspace.textDocuments.forEach(fixLanguage);
 
-	const names:ScriptNames = await loadNames(bridge, app);
+	const docs:Docs = (await import('./docs.json')).default;
+	const names:ScriptNames = addDocs(await loadNames(bridge, app), docs);
 	const {lua, hscript, callbacks, members}:ScriptNames = names;
 	registerChecks(api, bridge, names, new Set([...lua, ...LUA_NAMES].map(({name}) => name)));
-	const forLua:Providers = createProviders(api, 'lua', [...lua, ...LUA_NAMES], callbacks, {});
-	const forHScript:Providers = createProviders(api, 'hscript', hscript, callbacks, members ?? {});
+	const forLua:Providers = createProviders(api, 'lua', [...lua, ...LUA_NAMES], callbacks, {}, docs);
+	const forHScript:Providers = createProviders(api, 'hscript', hscript, callbacks, members ?? {}, docs);
 	const isInHaxe = (document:vscode.TextDocument, position:vscode.Position):boolean =>
 		document.languageId === 'lua' && endsInHaxe(document.getText(new api.Range(new api.Position(0, 0), position)));
 
@@ -69,18 +95,31 @@ async function loadNames(bridge:Bridge, app:AppInfo):Promise<ScriptNames>
 interface Providers
 {
 	complete(document:vscode.TextDocument, position:vscode.Position):vscode.CompletionItem[];
+	/**
+	 * Adds the explanation, only for the one that is selected.
+	 */
+	resolve(item:vscode.CompletionItem):vscode.CompletionItem;
 	hover(document:vscode.TextDocument, position:vscode.Position):vscode.Hover | null;
 	help(document:vscode.TextDocument, position:vscode.Position):vscode.SignatureHelp | null;
 }
 
 function registerProviders(api:typeof vscode, language:ScriptLanguage, choose:(document:vscode.TextDocument, position:vscode.Position)=>Providers):void
 {
-	api.languages.registerCompletionItemProvider(language, {provideCompletionItems: (document, position) => choose(document, position).complete(document, position)}, '.');
+	let last:Providers | undefined;
+	api.languages.registerCompletionItemProvider(language, {
+		provideCompletionItems(document, position)
+		{
+			last = choose(document, position);
+
+			return last.complete(document, position);
+		},
+		resolveCompletionItem: (item) => last?.resolve(item) ?? item
+	}, '.');
 	api.languages.registerHoverProvider(language, {provideHover: (document, position) => choose(document, position).hover(document, position)});
 	api.languages.registerSignatureHelpProvider(language, {provideSignatureHelp: (document, position) => choose(document, position).help(document, position)}, '(', ',');
 }
 
-function createProviders(api:typeof vscode, language:ScriptLanguage, names:ScriptName[], callbacks:ScriptCallback[], members:Record<string, ScriptName[]>):Providers
+function createProviders(api:typeof vscode, language:ScriptLanguage, names:ScriptName[], callbacks:ScriptCallback[], members:Record<string, ScriptName[]>, docs:Docs):Providers
 {
 	const known:Map<string, ScriptName> = new Map(names.map((entry) => [entry.name, entry]));
 	const calls:ScriptName[] = callbacks.filter((callback) => callback[language] !== undefined).map((callback) => ({name: callback.name, args: callback[language]}));
@@ -89,10 +128,16 @@ function createProviders(api:typeof vscode, language:ScriptLanguage, names:Scrip
 	const find = (document:vscode.TextDocument, name:string):ScriptName | undefined =>
 		getOwn(document).find((entry) => entry.name === name) ?? known.get(name) ?? calls.find((entry) => entry.name === name);
 
+	const explained:WeakMap<vscode.CompletionItem, ScriptName> = new WeakMap();
+	const isCallback = (entry:ScriptName):boolean => calls.includes(entry);
+	const explain = (entry:ScriptName):vscode.MarkdownString => new api.MarkdownString(describe(entry, language, docs, isCallback(entry)));
+
 	function createItem(entry:ScriptName, kind:vscode.CompletionItemKind, order:number):vscode.CompletionItem
 	{
 		const item:vscode.CompletionItem = new api.CompletionItem({label: entry.name, detail: entry.args === undefined ? '' : `(${entry.args})`}, kind);
 		item.sortText = `${order}${entry.name}`;
+		if (kind !== api.CompletionItemKind.Keyword)
+			explained.set(item, entry);
 		if (entry.deprecated)
 			item.tags = [api.CompletionItemTag.Deprecated];
 		if (entry.args !== undefined)
@@ -110,7 +155,8 @@ function createProviders(api:typeof vscode, language:ScriptLanguage, names:Scrip
 	 */
 	function createCallback(entry:ScriptName, hasKeyword:boolean):vscode.CompletionItem
 	{
-		const item:vscode.CompletionItem = new api.CompletionItem({label: entry.name, detail: `(${entry.args})`, description: 'called by Shadow Engine'}, api.CompletionItemKind.Event);
+		const item:vscode.CompletionItem = new api.CompletionItem({label: entry.name, detail: `(${entry.args})`, description: 'callback'}, api.CompletionItemKind.Event);
+		explained.set(item, entry);
 		const start:string = `${hasKeyword ? '' : 'function '}${entry.name}(${entry.args})`;
 		item.insertText = new api.SnippetString(language === 'lua' ? `${start}\n\t$0\nend` : `${start}\n{\n\t$0\n}`);
 		item.sortText = `${hasKeyword ? 0 : 3}${entry.name}`;
@@ -118,7 +164,25 @@ function createProviders(api:typeof vscode, language:ScriptLanguage, names:Scrip
 		return item;
 	}
 
+	function createTemplate(name:string, text:string):vscode.CompletionItem
+	{
+		const item:vscode.CompletionItem = new api.CompletionItem({label: name, description: 'template'}, api.CompletionItemKind.Snippet);
+		item.insertText = new api.SnippetString(text);
+		item.documentation = new api.MarkdownString().appendCodeblock(text.replace(/\$\{\d:(\w+)\}/g, '$1').replace(/\$\d/g, '...'), language);
+		item.sortText = `2${name}`;
+
+		return item;
+	}
+
 	return {
+		resolve(item)
+		{
+			const entry:ScriptName | undefined = explained.get(item);
+			if (entry)
+				item.documentation = explain(entry);
+
+			return item;
+		},
 		complete(document, position)
 		{
 			const before:string = document.lineAt(position).text.slice(0, position.character);
@@ -130,8 +194,7 @@ function createProviders(api:typeof vscode, language:ScriptLanguage, names:Scrip
 			if (/[.:]\s*\w*$/.test(before) || /(^|\s)(local|var|final|import)\s+[\w.]*$/.test(before))
 				return [];
 
-			const isCallback:boolean = /^\s*(\w+\s+)*function\s+\w*$/.test(before);
-			if (isCallback)
+			if (/^\s*(\w+\s+)*function\s+\w*$/.test(before))
 				return calls.map((entry) => createCallback(entry, true));
 
 			const {CompletionItemKind: Kind} = api;
@@ -142,7 +205,8 @@ function createProviders(api:typeof vscode, language:ScriptLanguage, names:Scrip
 			return [
 				...own.map((entry) => createItem(entry, getKind(entry), 0)),
 				...names.filter(({name}) => !ownNames.has(name)).map((entry) => createItem(entry, getKind(entry), entry.deprecated ? 4 : 1)),
-				...KEYWORDS[language].map((name) => createItem({name}, Kind.Keyword, 2)),
+				...Object.entries(TEMPLATES[language]).map(([name, text]) => createTemplate(name, text)),
+				...KEYWORDS[language].filter((name) => !Object.hasOwn(TEMPLATES[language], name)).map((name) => createItem({name}, Kind.Keyword, 2)),
 				...(/^\w*$/.test(before) ? calls.filter(({name}) => !ownNames.has(name)).map((entry) => createCallback(entry, false)) : [])
 			];
 		},
@@ -153,13 +217,7 @@ function createProviders(api:typeof vscode, language:ScriptLanguage, names:Scrip
 			if (!entry || /[.:]\s*$/.test(document.lineAt(position).text.slice(0, range!.start.character)))
 				return null;
 
-			const text:vscode.MarkdownString = new api.MarkdownString().appendCodeblock(entry.args === undefined ? entry.name : `function ${entry.name}(${entry.args})`, 'haxe.type');
-			if (entry.deprecated)
-				text.appendMarkdown('\n\nOnly for old mods, there is a newer one.');
-			else if (calls.includes(entry))
-				text.appendMarkdown('\n\nCalled by Shadow Engine.');
-
-			return new api.Hover(text, range);
+			return new api.Hover(explain(entry), range);
 		},
 		help(document, position)
 		{
@@ -169,7 +227,7 @@ function createProviders(api:typeof vscode, language:ScriptLanguage, names:Scrip
 				return null;
 
 			const signature:vscode.SignatureInformation = new api.SignatureInformation(`${entry.name}(${entry.args})`);
-			signature.parameters = entry.args.split(/,\s*(?=\??[\w.]+(?::|,|$|\s*=))/).map((arg) => new api.ParameterInformation(arg));
+			signature.parameters = entry.args.split(/,\s*(?=\??[\w.]+(?::|,|$|\s*=))/).map((arg) => new api.ParameterInformation(arg, new api.MarkdownString(describeArgument(entry.name, arg, docs))));
 			const help:vscode.SignatureHelp = new api.SignatureHelp();
 			help.signatures = [signature];
 			help.activeSignature = 0;

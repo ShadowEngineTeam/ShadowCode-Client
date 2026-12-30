@@ -168,6 +168,12 @@
 .phone .editor-group-watermark .shortcuts { display: none; }
 .phone .monaco-editor .find-widget { right: 4px !important; max-width: calc(100% - 8px) !important; zoom: 1.15; }
 .phone .suggest-widget { max-width: calc(100vw - 12px); }
+/* Opens the explanation, there is no mouse that could be over it */
+.phone .monaco-editor .suggest-widget .monaco-list .monaco-list-row.focused > .contents > .main > .right > .readMore { right: 0; visibility: visible; width: 36px !important; margin: 0; opacity: 1; background: var(--vscode-editorSuggestWidget-selectedBackground, var(--float)); font-size: 18px; text-align: center; }
+/* Next to the list there's only room for a line */
+.phone .suggest-details-container { position: fixed !important; inset: 92px 6px auto !important; z-index: 41; width: auto !important; height: auto !important; max-height: none !important; }
+.phone .suggest-details-container .suggest-details { width: 100% !important; height: auto !important; max-height: 42vh !important; }
+.phone .suggest-details-container .suggest-details .body { max-height: 42vh; }
 .phone-drawer-content { box-sizing: border-box; padding-top: 5px; zoom: 1.25; }
 .phone-panel-content { zoom: 1.08; }
 .phone-panel .monaco-list, .phone-panel .markers-panel-container, .phone-panel .message-box-container { outline: none !important; }
