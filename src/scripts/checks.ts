@@ -36,8 +36,9 @@ export interface LuaMessage
 	text:string;
 	/**
 	 * An error, or a global that the file doesn't have: one that is called, read or only written. Its text is the name then.
+	 * `T` is a text that something is called with, which is a mistake when that's no function.
 	 */
-	kind:'E' | 'C' | 'R' | 'W';
+	kind:'E' | 'C' | 'R' | 'W' | 'T';
 }
 
 /**
@@ -45,7 +46,7 @@ export interface LuaMessage
  */
 export function readLuaMessages(output:string):LuaMessage[]
 {
-	return [...output.matchAll(/^([ECRW]) (\d+) (\d+) (\d+) (\d+) (.*)$/gm)].map(([, kind, line, column, endLine, endColumn, text]) => ({
+	return [...output.matchAll(/^([ECRWT]) (\d+) (\d+) (\d+) (\d+) (.*)$/gm)].map(([, kind, line, column, endLine, endColumn, text]) => ({
 		start: [Number(line), Number(column)],
 		end: [Number(endLine), Number(endColumn)],
 		text: text!,
@@ -106,12 +107,14 @@ export function findLuaProblems(code:string, output:string, names:ScriptNames, k
 		return [];
 
 	const all:Set<string> = new Set([...known, ...LUA_GLOBALS]);
-	const missing:LuaMessage[] = messages.filter(({text}) => !all.has(text) && !isQuoted(code, text));
+	const texts:LuaMessage[] = messages.filter(({kind, text}) => kind === 'T' && !(known.has(text) && names.lua.concat(names.hscript).every(({name, args}) => name !== text || args !== undefined)));
+	const missing:LuaMessage[] = messages.filter(({text, kind}) => kind !== 'T' && !all.has(text) && !isQuoted(code, text));
 	const words:Set<string> = getWords(code);
 	missing.forEach(({text}) => words.delete(text));
 	const candidates:Set<string> = new Set([...words, ...all]);
 
 	return [
+		...texts.map(({start, end}) => ({start: toOffset(start), end: toOffset(end), message: 'There is a ".." or "," missing before this text', isError: true})),
 		...missing.map(({start, end, text, kind}) => createProblem(text, toOffset(start), toOffset(end), candidates,
 			kind === 'C' ? `Shadow Engine and this file have no function "${text}"` : kind === 'R' ? `"${text}" is never set` : `"${text}" is never used`)),
 		...findPropertyProblems(code, names)

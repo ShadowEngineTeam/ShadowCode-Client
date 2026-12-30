@@ -56,6 +56,9 @@ test('missing names', () =>
 	const lua:string = "é = 1\nintroTimer = 1\nif introTmer > 0 then somewhere() end\ngetProperty('boyfrend.x')";
 	expect(show(findLuaProblems(lua, 'W 0 0 0 2 é\nR 2 3 2 12 introTmer\nC 2 22 2 31 somewhere\n', names, new Set(['makeLuaText'])), lua)).toEqual(['error introTmer', 'warning somewhere', 'warning boyfrend']);
 
+	expect(show(findLuaProblems("local tag = 'a'\nf(tag'.x')", 'T 1 5 1 9 \n', names, new Set()), "local tag = 'a'\nf(tag'.x')")).toEqual(["error '.x'"]);
+	expect(findLuaProblems("makeLuaText 'a'", "T 0 12 0 15 makeLuaText\n", names, new Set(['makeLuaText']))).toEqual([]);
+
 	const hscript:string = 'var introTimer = 1;\nintroTmer = game.boyfrend;';
 	expect(show(findHScriptProblems(hscript, {names: [
 		{name: 'introTmer', start: 20, end: 29, kind: 'written'},
