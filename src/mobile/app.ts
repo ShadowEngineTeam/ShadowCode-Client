@@ -14,6 +14,10 @@ export interface PhoneApp
 	setBarColor(color:string):void;
 	openProject(folder:string, mod:string):void;
 	/**
+	 * With the folder of mods/name, where the app keeps them. A new one gets an example.
+	 */
+	openMod(name:string):void;
+	/**
 	 * With the file dialog of the system. Calls `shadowCodeChosen` with the path, or null when nothing was chosen.
 	 */
 	choose(folder:boolean):void;

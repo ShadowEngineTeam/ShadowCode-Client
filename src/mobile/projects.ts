@@ -43,6 +43,17 @@ export function registerProjects(api:typeof vscode, app:AppInfo):void
 			open(folder);
 	});
 
+	api.commands.registerCommand('shadowCode.newMod', async () =>
+	{
+		const name:string | undefined = await api.window.showInputBox({
+			title: 'New Mod',
+			placeHolder: 'Name of the mod',
+			validateInput: (value) => /^[\p{L}\p{N}_-][\p{L}\p{N} ._-]*$/u.test(value.trim()) ? undefined : 'Only letters, numbers, spaces, - and _ can be used'
+		});
+		if (name)
+			window.shadowCodeApp?.openMod(name.trim());
+	});
+
 	api.commands.registerCommand('shadowCode.switchMod', async () =>
 	{
 		const entries:[string, vscode.FileType][] = await api.workspace.fs.readDirectory(toFileUri(parent));

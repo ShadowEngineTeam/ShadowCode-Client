@@ -21,6 +21,7 @@ type MenuEntry = [icon:string, name:string, command:string];
 const MENU:MenuEntry[] = [
 	['file', 'Open File', 'shadowCode.openFile'],
 	['folder-opened', 'Open Folder', 'shadowCode.openFolder'],
+	['add', 'New Mod', 'shadowCode.newMod'],
 	['package', 'Switch Mod', 'shadowCode.switchMod'],
 	['search', 'Find', 'actions.find'],
 	['replace', 'Replace', 'editor.action.startFindReplaceAction'],
