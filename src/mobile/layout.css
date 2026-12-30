@@ -16,6 +16,8 @@
 }
 .phone-layout button:active { background: var(--press); }
 .phone-layout button:disabled { opacity: 0.35; }
+/* The editor scrolls by itself, the system would take the finger away from it */
+.phone-layout .monaco-editor .lines-content, .phone-layout .monaco-list, .phone-layout .monaco-scrollable-element { touch-action: none; }
 /* Only ours, the ones of the editor have no room for that */
 .phone-layout .phone-button > .codicon[class*='codicon-'] { font-size: 22px; }
 

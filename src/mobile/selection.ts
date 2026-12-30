@@ -2,9 +2,14 @@ import { getService, ICodeEditorService } from '@codingame/monaco-vscode-api';
 import * as monaco from 'monaco-editor';
 import { readClipboard, writeClipboard } from './app';
 import { createElement } from './elements';
+import { isScrolling } from './scrolling';
 
 const TAP_DISTANCE:number = 10;
 const HOLD_TIME:number = 450;
+/**
+ * Slow scrolling isn't holding, it starts at this distance.
+ */
+const HOLD_DISTANCE:number = 6;
 /**
  * How long the handle of the cursor stays, it covers the text below.
  */
@@ -212,7 +217,7 @@ export async function registerSelection(container:HTMLElement):Promise<void>
 		clearTimeout(hold);
 		word = null;
 		const touch:Touch = event.touches[0]!;
-		start = event.touches.length === 1 && (event.target as HTMLElement).closest('.view-lines, .monaco-editor-background, .view-overlays, .margin') ? {x: touch.clientX, y: touch.clientY} : null;
+		start = event.touches.length === 1 && !isScrolling() && (event.target as HTMLElement).closest('.view-lines, .monaco-editor-background, .view-overlays, .margin') ? {x: touch.clientX, y: touch.clientY} : null;
 		if (start)
 			hold = setTimeout(() => selectWord(touch.clientX, touch.clientY), HOLD_TIME);
 	}, {capture: true, passive: true});
@@ -220,11 +225,11 @@ export async function registerSelection(container:HTMLElement):Promise<void>
 	container.addEventListener('touchmove', (event) =>
 	{
 		const touch:Touch = event.touches[0]!;
-		if (start && Math.hypot(touch.clientX - start.x, touch.clientY - start.y) > TAP_DISTANCE)
-		{
+		const distance:number = start ? Math.hypot(touch.clientX - start.x, touch.clientY - start.y) : 0;
+		if (distance >= HOLD_DISTANCE)
 			clearTimeout(hold);
+		if (distance > TAP_DISTANCE)
 			start = null;
-		}
 
 		const editor:monaco.editor.ICodeEditor | null = getEditor();
 		if (!word || !editor)
@@ -267,6 +272,13 @@ export async function registerSelection(container:HTMLElement):Promise<void>
 			show(true, getEditor()?.getSelection()?.isEmpty() === false);
 		});
 	}, {capture: true, passive: false});
+
+	container.addEventListener('touchcancel', () =>
+	{
+		clearTimeout(hold);
+		start = null;
+		setMoving(false);
+	}, {capture: true});
 
 	handles.forEach((handle, index) =>
 	{

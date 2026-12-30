@@ -1,10 +1,12 @@
 import { getService } from '@codingame/monaco-vscode-api';
 import { IContextViewService } from '@codingame/monaco-vscode-api/vscode/vs/platform/contextview/browser/contextView.service';
 import './layout.css';
+import { fixScrolling } from './scrolling';
 import { registerSelection } from './selection';
 
 export async function registerTouch():Promise<void>
 {
+	fixScrolling();
 	await registerSelection(document.querySelector<HTMLElement>('.part.editor')!);
 	await closeMenusOutside();
 }
