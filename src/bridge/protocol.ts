@@ -1,7 +1,7 @@
 /**
  * Has to match Bridge.PROTOCOL_VERSION in source/bridge/Bridge.hx
  */
-export const PROTOCOL_VERSION:number = 9;
+export const PROTOCOL_VERSION:number = 10;
 
 /**
  * Of Shadow Code, the default of android/app/build.gradle has to match
@@ -11,12 +11,18 @@ export const VERSION:string = '1.0.0';
 export type FileType = 'file' | 'directory';
 
 /**
- * The names are the ones the file doesn't have itself, see source/scripts/ScriptNames.hx of the app.
+ * Either a mistake or what's in it, see source/scripts/ScriptNames.hx of the app.
  */
 export interface HScriptCheck
 {
 	error?:{ start:number; end:number; message:string };
-	names:{ name:string; start:number; end:number; kind:'read' | 'written' | 'member'; owner?:string }[];
+	content?:{
+		names:{ name:string; start:number; end:number; kind:'read' | 'written' }[];
+		chains:{ name:string; end:number; args?:number }[][];
+		variables:{ name:string; type?:string; chain?:{ name:string; end:number; args?:number }[] }[];
+		imports:[short:string, path:string][];
+		created:{ name:string; start:number; args:number }[];
+	};
 }
 
 export interface AppInfo

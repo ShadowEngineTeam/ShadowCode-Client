@@ -5,6 +5,8 @@ import { registerChecks } from './checks';
 import { endsInHaxe, findAllHaxe } from './embeddedHaxe';
 import { isScript } from './scriptFiles';
 import { addDocs, type Docs, describe, describeArgument } from './docs';
+import { findInside, findInsideProperty } from './inside';
+import { type EngineTypes, type Field, toScriptNames, TypeTable } from './types';
 import { type ScriptCallback, type ScriptLanguage, type ScriptName, type ScriptNames, findCall, findOwn } from './scriptNames';
 
 /**
@@ -68,10 +70,10 @@ export async function registerScripts(api:typeof vscode, bridge:Bridge, app:AppI
 
 	const docs:Docs = (await import('./docs.json')).default;
 	const names:ScriptNames = addDocs(await loadNames(bridge, app), docs);
-	const {lua, hscript, callbacks, members}:ScriptNames = names;
+	const {lua, hscript, callbacks, table}:ScriptNames = names;
 	registerChecks(api, bridge, names, new Set([...lua, ...LUA_NAMES].map(({name}) => name)));
-	const forLua:Providers = createProviders(api, 'lua', [...lua, ...LUA_NAMES], callbacks, {}, docs);
-	const forHScript:Providers = createProviders(api, 'hscript', hscript, callbacks, members ?? {}, docs);
+	const forLua:Providers = createProviders(api, 'lua', [...lua, ...LUA_NAMES], callbacks, docs, table);
+	const forHScript:Providers = createProviders(api, 'hscript', hscript, callbacks, docs, table);
 	const isInHaxe = (document:vscode.TextDocument, position:vscode.Position):boolean =>
 		document.languageId === 'lua' && endsInHaxe(document.getText(new api.Range(new api.Position(0, 0), position)));
 
@@ -83,7 +85,9 @@ async function loadNames(bridge:Bridge, app:AppInfo):Promise<ScriptNames>
 {
 	try
 	{
-		return JSON.parse(new TextDecoder().decode(await bridge.request('fs.readFile', {path: app.scripts!})));
+		const {lua, hscript, callbacks, ...types}:ScriptNames & Partial<EngineTypes> = JSON.parse(new TextDecoder().decode(await bridge.request('fs.readFile', {path: app.scripts!})));
+
+		return {lua, hscript, callbacks, ...(types.types ? {table: new TypeTable(types as EngineTypes)} : {})};
 	}
 	catch
 	{
@@ -114,12 +118,12 @@ function registerProviders(api:typeof vscode, language:ScriptLanguage, choose:(d
 			return last.complete(document, position);
 		},
 		resolveCompletionItem: (item) => last?.resolve(item) ?? item
-	}, '.');
+	}, '.', '\'', '"');
 	api.languages.registerHoverProvider(language, {provideHover: (document, position) => choose(document, position).hover(document, position)});
 	api.languages.registerSignatureHelpProvider(language, {provideSignatureHelp: (document, position) => choose(document, position).help(document, position)}, '(', ',');
 }
 
-function createProviders(api:typeof vscode, language:ScriptLanguage, names:ScriptName[], callbacks:ScriptCallback[], members:Record<string, ScriptName[]>, docs:Docs):Providers
+function createProviders(api:typeof vscode, language:ScriptLanguage, names:ScriptName[], callbacks:ScriptCallback[], docs:Docs, table?:TypeTable):Providers
 {
 	const known:Map<string, ScriptName> = new Map(names.map((entry) => [entry.name, entry]));
 	const calls:ScriptName[] = callbacks.filter((callback) => callback[language] !== undefined).map((callback) => ({name: callback.name, args: callback[language]}));
@@ -186,10 +190,9 @@ function createProviders(api:typeof vscode, language:ScriptLanguage, names:Scrip
 		complete(document, position)
 		{
 			const before:string = document.lineAt(position).text.slice(0, position.character);
-			const owner:string | undefined = /(?<![\w.])(?:(PlayState\.instance|FlxG\.state)|(\w+))\.\w*$/.exec(before)?.slice(1).map((name, index) => name && (index === 0 ? 'game' : name)).find((name) => name);
-			const inside:ScriptName[] | undefined = owner === undefined || !Object.hasOwn(members, owner) ? undefined : members[owner];
+			const inside:Map<string, Field> | null = !table ? null : language === 'lua' ? findInsideProperty(before, table) : findInside(before, document.getText(), table);
 			if (inside)
-				return inside.map((entry) => createItem(entry, entry.args === undefined ? api.CompletionItemKind.Field : api.CompletionItemKind.Method, 0));
+				return toScriptNames(inside).map((entry) => createItem(language === 'lua' ? {name: entry.name} : entry, entry.args === undefined ? api.CompletionItemKind.Field : api.CompletionItemKind.Method, entry.name.startsWith('_') ? 1 : 0));
 			// There is nothing known about what's in other objects
 			if (/[.:]\s*\w*$/.test(before) || /(^|\s)(local|var|final|import)\s+[\w.]*$/.test(before))
 				return [];

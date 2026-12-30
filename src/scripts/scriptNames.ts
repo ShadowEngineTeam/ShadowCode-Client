@@ -1,3 +1,5 @@
+import type { TypeTable } from './types';
+
 export interface ScriptName
 {
 	name:string;
@@ -5,6 +7,10 @@ export interface ScriptName
 	 * Missing for variables.
 	 */
 	args?:string;
+	/**
+	 * The arguments are only from the documentation, so there can be more.
+	 */
+	isGuess?:boolean;
 	deprecated?:boolean;
 }
 
@@ -27,9 +33,9 @@ export interface ScriptNames
 	hscript:ScriptName[];
 	callbacks:ScriptCallback[];
 	/**
-	 * What classes have in HScript, and `game`. Older engines don't tell.
+	 * What classes have in them. Older engines don't tell.
 	 */
-	members?:Record<string, ScriptName[]>;
+	table?:TypeTable;
 }
 
 export type ScriptLanguage = 'lua' | 'hscript';
@@ -97,10 +103,15 @@ export function findSimilar(name:string, others:Iterable<string>):string | null
 		return null;
 
 	let best:string | null = null;
-	let least:number = name.length < 5 ? 0.5 : name.length < 10 ? 1.5 : 2.5;
+	const isShort:boolean = name.length < 6;
+	const letters:string = sortLetters(name);
+	let least:number = name.length < 10 ? 1.5 : 2.5;
 	for (const other of others)
 	{
 		if (other === name || Math.abs(other.length - name.length) >= least || isSeries(name, other))
+			continue;
+		// Too many of these are only one letter apart, but swapped ones are always a mistake
+		if (isShort && letters !== sortLetters(other))
 			continue;
 
 		const distance:number = name.toLowerCase() === other.toLowerCase() ? 0 : getDistance(name, other);
@@ -113,6 +124,8 @@ export function findSimilar(name:string, others:Iterable<string>):string | null
 
 	return best;
 }
+
+const sortLetters = (text:string):string => [...text.toLowerCase()].sort().join('');
 
 /**
  * Like note1 and note2, or posX, posY and pos.

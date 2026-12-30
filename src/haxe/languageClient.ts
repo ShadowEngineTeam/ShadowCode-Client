@@ -9,6 +9,11 @@ import { registerQuickFixes } from './quickFixes';
 import type { ServerOptions } from './server/node';
 
 /**
+ * Waits for a break in the typing.
+ */
+const CHECK_DELAY:number = 600;
+
+/**
  * Completion, errors, hover, go to definition and more. All of it comes from the Haxe language server.
  */
 export async function startLanguageClient(api:typeof vscode, bridge:Bridge, app:AppInfo):Promise<void>
@@ -106,6 +111,7 @@ export async function startLanguageClient(api:typeof vscode, bridge:Bridge, app:
 		if (editor?.document.languageId === 'haxe' && client.isRunning())
 			client.sendNotification('haxe/didChangeActiveTextEditor', {uri: editor.document.uri.toString()});
 	});
+	checkWhileTyping(api, client);
 	api.commands.registerCommand('haxe.restartLanguageServer', restart);
 	api.commands.registerCommand('haxe.showOutputChannel', () => output.show(true));
 	api.commands.registerCommand('haxe.runGlobalDiagnostics', () => client.sendNotification('haxe/runGlobalDiagnostics'));
@@ -114,6 +120,26 @@ export async function startLanguageClient(api:typeof vscode, bridge:Bridge, app:
 	moveBracesBack(api);
 
 	await client.start();
+}
+
+/**
+ * The server only looks for mistakes when a file is saved. Ours checks the text it has, so it doesn't have to be saved.
+ */
+function checkWhileTyping(api:typeof vscode, client:LanguageClient):void
+{
+	let timer:number | undefined;
+	api.workspace.onDidChangeTextDocument(({document, contentChanges}) =>
+	{
+		if (document.languageId !== 'haxe' || contentChanges.length === 0)
+			return;
+
+		clearTimeout(timer);
+		timer = window.setTimeout(() =>
+		{
+			if (client.isRunning() && !document.isClosed)
+				client.sendNotification('textDocument/didSave', {textDocument: {uri: document.uri.toString()}});
+		}, CHECK_DELAY);
+	});
 }
 
 /**

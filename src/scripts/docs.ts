@@ -45,7 +45,7 @@ export function addDocs(names:ScriptNames, docs:Docs):ScriptNames
 	{
 		const args:string | undefined = entry.args ?? find(docs.functions, entry.name)?.args;
 
-		return args === undefined ? entry : {...entry, args};
+		return args === undefined ? entry : {...entry, args, ...(entry.args === undefined ? {isGuess: true} : {})};
 	});
 
 	return {...names, lua, callbacks};
