@@ -14,10 +14,11 @@ import type * as vscode from 'vscode';
 import type { Bridge } from '../bridge/bridge';
 import type { AppInfo, UnpackedExtension } from '../bridge/protocol';
 import { isPhone, showDone } from '../mobile/app';
+import { allowNodeExtensions, checkInstalled } from '../node/extensions';
 import { isIncluded } from './defaults';
 
 const START_TIME:number = 3000;
-export const NODE_REASON:string = 'It needs Node.js, which Shadow Code doesn\'t have.';
+export const PROGRAM_REASON:string = 'It comes with its own programs, which Shadow Code can\'t run.';
 const INCLUDED_REASON:string = 'Shadow Code has what it needs for Haxe already.';
 
 const registered:Map<string, DisposableStore> = new Map();
@@ -92,6 +93,7 @@ export async function chooseTheme(api:typeof vscode, {identifier, manifest}:ILoc
 export async function registerVsix(api:typeof vscode, bridge:Bridge, app:AppInfo):Promise<void>
 {
 	await blockIncluded();
+	await allowNodeExtensions();
 	const extensions:IWorkbenchExtensionManagementService = await getService(IWorkbenchExtensionManagementService);
 
 	const input:HTMLInputElement = document.createElement('input');
@@ -133,12 +135,13 @@ export async function registerVsix(api:typeof vscode, bridge:Bridge, app:AppInfo
 		let extension:ILocalExtension;
 		try
 		{
+			await checkInstalled(getLocation(unpacked.name));
 			extension = await extensions.installFromLocation(getLocation(unpacked.name));
 		}
 		catch (error)
 		{
 			await remove(unpacked.name);
-			throw (error as Error).message.includes('not a web extension') ? new Error(NODE_REASON) : error;
+			throw (error as Error).message.includes('not a web extension') ? new Error(PROGRAM_REASON) : error;
 		}
 
 		showDone(api, `${extension.manifest.displayName ?? extension.manifest.name} was installed`);

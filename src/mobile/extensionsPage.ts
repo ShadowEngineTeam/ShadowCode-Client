@@ -7,7 +7,7 @@ import { ExtensionState, type IExtension } from '@codingame/monaco-vscode-api/vs
 import { renderMarkdownDocument } from '@codingame/monaco-vscode-api/vscode/vs/workbench/contrib/markdown/browser/markdownDocumentRenderer';
 import type * as vscode from 'vscode';
 import { isIncluded } from '../workbench/defaults';
-import { chooseTheme, NODE_REASON } from '../workbench/vsix';
+import { chooseTheme, PROGRAM_REASON } from '../workbench/vsix';
 import { createButton, createElement } from './elements';
 import { openPage } from './page';
 
@@ -271,7 +271,7 @@ export async function showExtensions(api:typeof vscode):Promise<void>
 		isAvailable(extension).then((available) =>
 		{
 			if (!available && !findInstalled(extension))
-				createElement(why, 'small', '', NODE_REASON);
+				createElement(why, 'small', '', PROGRAM_REASON);
 		});
 		const why:HTMLElement = createElement(details, 'div', 'phone-extension-text');
 

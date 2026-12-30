@@ -15,6 +15,7 @@ import { isPhone } from '../mobile/app';
 import { phoneSettings } from '../mobile/settings';
 import { defaultSettings, extensionsGallery } from './defaults';
 import { prepareExtensionFiles } from './extensionFiles';
+import { prepareNodeExtensions } from '../node/extensions';
 import { createServices } from './services';
 import './watermark.css';
 import { registerUnpacked } from './vsix';
@@ -30,6 +31,7 @@ export async function openWorkbench(container:HTMLElement, bridge:Bridge, app:Ap
 	registerCustomProvider('vscode-userdata', new DiskProvider(bridge, app, app.userData));
 
 	await registerUnpacked(bridge);
+	prepareNodeExtensions(bridge, app);
 	await initialize(await createServices(), container, {
 		configurationDefaults: isPhone ? {...defaultSettings, ...phoneSettings} : defaultSettings,
 		productConfiguration: {nameShort: 'Shadow Code', nameLong: 'Shadow Code', extensionsGallery},

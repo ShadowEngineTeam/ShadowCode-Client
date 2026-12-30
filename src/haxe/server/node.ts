@@ -1,8 +1,8 @@
 import { posix, win32 } from '@codingame/monaco-vscode-api/vscode/vs/base/common/path';
 import { Buffer } from 'buffer/';
-import { Bridge, BridgeError } from '../../bridge/bridge';
-import { unpackFrame } from '../../bridge/frames';
-import type { DirectoryEntry, FileInfo, Method, Requests, ResponseMessage, RunResult } from '../../bridge/protocol';
+import { Bridge } from '../../bridge/bridge';
+import { createSyncRequest, type SyncRequest } from '../../bridge/syncRequest';
+import type { DirectoryEntry, FileInfo, RunResult } from '../../bridge/protocol';
 
 /**
  * What the worker needs to know to reach the app.
@@ -114,25 +114,7 @@ export async function createNode(options:ServerOptions, onOutput:(data:Uint8Arra
 	bridge.connect();
 	await bridge.request('app.info');
 
-	/**
-	 * Waits for the answer, since the server expects files to be read right away.
-	 */
-	function request<M extends Method>(method:M, params:Requests[M]['params']):Requests[M]['result']
-	{
-		const http:XMLHttpRequest = new XMLHttpRequest();
-		http.open('POST', options.requestUrl, false);
-		http.responseType = 'arraybuffer';
-		http.send(JSON.stringify({id: 0, method, params}));
-
-		if (http.getResponseHeader('Content-Type') !== 'application/json')
-			return unpackFrame(http.response).body as Requests[M]['result'];
-
-		const response:ResponseMessage = JSON.parse(new TextDecoder().decode(http.response));
-		if (response.error)
-			throw new BridgeError(response.error.code, response.error.message);
-
-		return response.result as Requests[M]['result'];
-	}
+	const request:SyncRequest = createSyncRequest(options.requestUrl);
 
 	function stat(path:string):object
 	{
