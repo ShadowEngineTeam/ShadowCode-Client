@@ -11,6 +11,7 @@ import type { IColorTheme } from '@codingame/monaco-vscode-api/vscode/vs/platfor
 import type * as vscode from 'vscode';
 import type { Bridge } from '../bridge/bridge';
 import type { AppInfo } from '../bridge/protocol';
+import { showMessage } from './app';
 import { createButton, createElement as create } from './elements';
 import { registerKeys } from './keys';
 import { closePage } from './page';
@@ -36,7 +37,7 @@ const MENU:MenuEntry[] = [
 	['edit', 'Rename Symbol', 'editor.action.rename'],
 	['word-wrap', 'Word Wrap', 'editor.action.toggleWordWrap'],
 	['extensions', 'Extensions', 'shadowCode.extensions'],
-	['output', 'Output', 'workbench.action.output.toggleOutput'],
+	['output', 'Output', 'workbench.panel.output.focus'],
 	['discard', 'Restore Backup', 'shadowCode.restoreBackup'],
 	['terminal', 'All Commands', 'workbench.action.showCommands'],
 	['settings-gear', 'Settings', 'workbench.action.openSettings'],
@@ -100,8 +101,15 @@ export async function createPhoneLayout(app:AppInfo, bridge:Bridge):Promise<void
 		const button:HTMLButtonElement = createButton(menu, icon, name, () =>
 		{
 			closeAll();
-			// Most of them are about where the cursor is
-			getEditor()?.focus();
+			// Not for the others, the keyboard would open and close the panel
+			if (/^(actions|editor)\./.test(command) || /goto/.test(command))
+				getEditor()?.focus();
+			// They would do nothing
+			if (getEditor()?.getAction(command)?.isSupported() === false)
+			{
+				showMessage(`${name} isn't available here`);
+				return;
+			}
 			if (command === 'workbench.action.findInFiles')
 			{
 				drawer.classList.add('other');
@@ -178,7 +186,7 @@ export async function createPhoneLayout(app:AppInfo, bridge:Bridge):Promise<void
 	followKeyboard(() =>
 	{
 		// There's only room for the code then
-		if (!panel.hidden && getEditor()?.hasTextFocus())
+		if (!panel.hidden && editorPart.contains(document.activeElement))
 			run('workbench.action.closePanel');
 	});
 	await registerTouch();

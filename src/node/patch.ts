@@ -3,7 +3,7 @@ import { ExtHostExtensionService } from '@codingame/monaco-vscode-api/vscode/vs/
 import { createSyncRequest, type SyncRequest } from '../bridge/syncRequest';
 import { CHANNEL, type NodeMessage, type NodeOptions } from './channel';
 import type { SoundPlayer } from './children';
-import { createFiles } from './files';
+import { createFiles, downloadExtension } from './files';
 import type { ExtensionFiles } from './fileSystem';
 import { createModules, type NodeModules } from './modules';
 import { createLoader } from './packages';
@@ -14,6 +14,7 @@ interface Description
 	browser?:string;
 	extensionLocation:URI;
 	identifier:{ value:string };
+	version:string;
 }
 
 interface Internals
@@ -74,7 +75,8 @@ service._loadCommonJSModule = async function(extension, module, times)
 	const mainAddress:string = URI.revive(await this._mainThreadExtensionsProxy.$asBrowserUri(main)).toString(true);
 	const address:string = mainAddress.slice(0, mainAddress.length - (main.path.length - location.path.replace(/\/$/, '').length));
 	const request:SyncRequest = createSyncRequest(settings.requestUrl);
-	const own = {location: location.toString(true), address, name: extension.identifier.value};
+	const own = {location: location.toString(true), address, name: extension.identifier.value, version: extension.version};
+	await downloadExtension(own, settings, request);
 	const files:ExtensionFiles = createFiles(own, settings, request);
 	const node:NodeModules = createModules({
 		program: {options: settings, extension: own, script: '', args: [], env: {}, folder: settings.root},

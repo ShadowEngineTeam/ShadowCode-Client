@@ -11,6 +11,7 @@ vi.stubGlobal('self', globalThis);
 const {createModules} = await import('./modules');
 const {createLoader} = await import('./packages');
 const {readCommand} = await import('./commands');
+const {createFiles, downloadExtension} = await import('./files');
 
 const encode = (text:string):Uint8Array => new TextEncoder().encode(text);
 
@@ -30,7 +31,7 @@ function run(contents:Record<string, string>, onRequest:(method:string, params:a
 	const notices:string[] = [];
 	const ends:(()=>void)[] = [];
 	const node = createModules({
-		program: {options: {requestUrl: '', platform: 'Linux', root: '/mod', userData: '/data'}, extension: {location: '', address: '', name: 'test'}, script: '', args: [], env: {}, folder: '/mod'},
+		program: {options: {requestUrl: '', platform: 'Linux', root: '/mod', userData: '/data'}, extension: {location: '', address: '', name: 'test', version: '1.0.0'}, script: '', args: [], env: {}, folder: '/mod'},
 		request: onRequest as never,
 		files,
 		sounds: {
@@ -190,4 +191,45 @@ test('connections fail, and the user is told', async () =>
 	const {exports, notices} = run({'/ext/out/main.js': `exports.failed = new Promise((resolve) => require('net').connect(80).on('error', (error) => resolve(error.code)));`});
 	expect(await exports.failed).toBe('EACCES');
 	expect(notices).toHaveLength(1);
+});
+
+test('files of the store are downloaded once', async () =>
+{
+	const start:string = 'https://store/unpkg/a/b/1/extension';
+	const store:Record<string, string> = {'/': JSON.stringify(['out/', 'package.json', 'a%20b.mp3', 'read.md'].map((name) => `${start}/${name}`)), '/out/': JSON.stringify([`${start}/out/main.js`]), '/package.json': '{}', '/a%20b.mp3': 'faah', '/out/main.js': '1'};
+	const asked:string[] = [];
+	const {fetch} = globalThis;
+	vi.stubGlobal('fetch', async (address:string) =>
+	{
+		asked.push(address.slice(start.length));
+
+		return new Response(store[address.slice(start.length)]);
+	});
+	const disk:Record<string, Uint8Array> = {};
+	const request = ((method:string, {path}:{ path:string }, body?:Uint8Array) =>
+	{
+		if (method === 'fs.writeFile')
+			disk[path] = body!;
+		else if (method !== 'fs.createFolder' && !disk[path])
+			throw new Error('missing');
+
+		return disk[path];
+	}) as never;
+	const extension = {location: start, address: start, name: 'a.b', version: '1'};
+	const options = {requestUrl: '', platform: 'Linux', root: '/mod', userData: '/data'};
+	await downloadExtension(extension, options, request);
+	const files = createFiles(extension, options, request);
+	expect([files.path, new TextDecoder().decode(files.read(`${files.path}/a b.mp3`)!), files.read(`${files.path}/out`), files.list(files.path)]).toEqual(['/unpkg/a/b/1/extension', 'faah', null, [{name: 'package.json', isFolder: false}, {name: 'a b.mp3', isFolder: false}, {name: 'read.md', isFolder: false}, {name: 'out', isFolder: true}]]);
+	expect(asked.sort()).toEqual(['/', '/a%20b.mp3', '/out/', '/out/main.js', '/package.json']);
+	await downloadExtension(extension, options, request);
+	expect(asked).toHaveLength(5);
+	vi.stubGlobal('fetch', fetch);
+});
+
+test('TypeScript can copy the modules', () =>
+{
+	const {exports} = run({'/ext/out/main.js': `const copy = (from) => { const to = {}; for (const name of Object.getOwnPropertyNames(from)) if (name !== 'default') Object.defineProperty(to, name, {enumerable: true, get: () => from[name]}); return to; };
+		const path = copy(require('path')), os = copy(require('os')), fs = copy(require('fs')), cp = copy(require('child_process')), util = copy(require('util'));
+		exports.all = [path.join('a', '..', 'b'), path.posix.sep, typeof os.tmpdir, typeof fs.existsSync, typeof cp.spawn, typeof util.promisify];`});
+	expect(exports.all).toEqual(['b', '/', 'function', 'function', 'function', 'function']);
 });

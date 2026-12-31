@@ -543,7 +543,8 @@ export function createModules({program, request, files, sounds, notice, log, hos
 	}
 
 	const parentPort:any = host && program.thread ? Object.assign(new EventEmitter(), {postMessage: (message:unknown) => host.send(message), close: () => host.exit(0), ref: nothing, unref: nothing, start: nothing}) : null;
-	const pathModule:typeof posix = Object.assign(Object.create(path), {posix, win32});
+	// Compiled TypeScript copies what modules have, that leaves out what they only inherit
+	const pathModule:typeof posix = {...path, posix, win32};
 	const osModule:object = {
 		EOL: '\n',
 		arch: () => 'arm64',
@@ -608,7 +609,7 @@ export function createModules({program, request, files, sounds, notice, log, hos
 	{
 		throw createError('ENOTFOUND', `getaddrinfo ENOTFOUND ${host}`);
 	})]));
-	const createServer = {createServer: createMissing('http')['createServer']};
+	const {createServer, Server}:Record<string, unknown> = createMissing('http');
 
 	const modules:Record<string, unknown> = {
 		assert,
@@ -617,7 +618,7 @@ export function createModules({program, request, files, sounds, notice, log, hos
 		buffer: {Buffer, Blob, File: globalThis.File, SlowBuffer: Buffer, atob, btoa, constants: {MAX_LENGTH: 2 ** 31, MAX_STRING_LENGTH: 2 ** 29}, kMaxLength: 2 ** 31, isUtf8: () => true, isAscii: (data:Uint8Array) => data.every((value) => value < 128)},
 		child_process: childProcess,
 		cluster: {isMaster: true, isPrimary: true, isWorker: false, workers: {}, on: nothing, fork: nothing},
-		console: Object.assign(Object.create(console), {Console: class Console { public constructor() { return Object.create(console); } }}),
+		console: {...console, Console: class Console { public constructor() { return {...console}; } }},
 		constants: {...fs.fs['constants'] as object, ...SIGNALS},
 		crypto: createCrypto(stream),
 		dgram: createMissing('dgram'),
@@ -628,9 +629,9 @@ export function createModules({program, request, files, sounds, notice, log, hos
 		events: Object.assign(EventEmitter, {EventEmitter, setMaxListeners: nothing, getEventListeners: () => [], errorMonitor: Symbol('events.errorMonitor'), captureRejectionSymbol: Symbol.for('nodejs.rejection')}),
 		fs: fs.fs,
 		'fs/promises': fs.fs['promises'],
-		http: {...createWeb('http', stream, notice), ...createServer},
+		http: {...createWeb('http', stream, notice), createServer, Server},
 		http2: createMissing('http2', {constants: {}, getDefaultSettings: () => ({})}),
-		https: {...createWeb('https', stream, notice), ...createServer},
+		https: {...createWeb('https', stream, notice), createServer, Server},
 		inspector: {url: () => undefined, open: nothing, close: nothing, Session: class Session extends EventEmitter { public connect():void {} public post():void {} public disconnect():void {} }},
 		module: Module,
 		net: createMissing('net', {isIP: (text:string) => isIPv4(text) ? 4 : isIPv6(text) ? 6 : 0, isIPv4, isIPv6, BlockList: class BlockList {}, getDefaultAutoSelectFamily: () => true, setDefaultAutoSelectFamily: nothing}),

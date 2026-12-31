@@ -12,7 +12,7 @@ export interface ProgramSettings
 	/**
 	 * Where the extension is, see createFiles.
 	 */
-	extension:{ location:string; address:string; name:string };
+	extension:{ location:string; address:string; name:string; version:string };
 	script:string;
 	args:string[];
 	env:Record<string, string>;

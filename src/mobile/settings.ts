@@ -26,6 +26,8 @@ export const phoneSettings:Record<string, unknown> = {
 	'workbench.editor.editorActionsLocation': 'hidden',
 	'workbench.editor.pinnedTabsOnSeparateRow': false,
 	'workbench.editor.tabSizing': 'fit',
+	// This layout has no place for those
+	'workbench.editor.useModal': 'off',
 	// They open from tapping and stay
 	'workbench.hover.delay': 60000,
 	'workbench.tree.indent': 16

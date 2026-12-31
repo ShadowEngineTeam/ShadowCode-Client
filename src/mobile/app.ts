@@ -89,6 +89,11 @@ export function showDone(api:typeof vscode, text:string):void
 		return;
 	}
 
+	showMessage(text);
+}
+
+export function showMessage(text:string):void
+{
 	document.querySelector('.phone-message')?.remove();
 	const message:HTMLElement = document.createElement('div');
 	message.className = 'phone-message';

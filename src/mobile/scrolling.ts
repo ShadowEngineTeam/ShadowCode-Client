@@ -120,6 +120,7 @@ export function fixScrolling():void
 	let move:ScrollMove = new ScrollMove();
 	let parents:Node[] = [];
 	let isStopping:boolean = false;
+	let scrolled:HTMLElement[] = [];
 
 	/**
 	 * Lines are removed while they are outside of the screen, but the finger still belongs to the one it started on.
@@ -133,7 +134,8 @@ export function fixScrolling():void
 
 	gesture.onTouchStart = function(event)
 	{
-		isStopping = isContinuing;
+		// Only there, buttons and such still work
+		isStopping = isContinuing && scrolled.some((element) => event.composedPath().includes(element));
 		isContinuing = false;
 		move = new ScrollMove();
 
@@ -200,6 +202,7 @@ export function fixScrolling():void
 	gesture.inertia = function(targetWindow, targets, time, speedX, directionX, _x, speedY, directionY)
 	{
 		const isSideways:boolean = move.isSideways;
+		scrolled = targets;
 		const pixels:PixelCounter = new PixelCounter();
 		let speed:number = isSideways ? speedX * directionX : speedY * directionY;
 		let last:number = time;

@@ -165,6 +165,8 @@
 /* Android draws its own orange one around it */
 .phone .monaco-button:focus, .phone .quick-input-widget input:focus { outline: 1px solid var(--vscode-focusBorder) !important; }
 .phone .notifications-toasts { bottom: 58px !important; }
+/* They would be on top of the menu, and get the taps for it */
+.phone:has(.phone-shade:not([hidden])) .notifications-toasts { display: none !important; }
 /* Phones have no keys for them */
 .phone .editor-group-watermark .shortcuts { display: none; }
 .phone .monaco-editor .find-widget { right: 4px !important; max-width: calc(100% - 8px) !important; zoom: 1.15; }
