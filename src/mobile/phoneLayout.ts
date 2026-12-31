@@ -13,6 +13,7 @@ import type { Bridge } from '../bridge/bridge';
 import type { AppInfo } from '../bridge/protocol';
 import { showMessage } from './app';
 import { createButton, createElement as create } from './elements';
+import { createExtensionButtons } from './extensionButtons';
 import { registerKeys } from './keys';
 import { closePage } from './page';
 import { type RecentFolder, getRecent } from './recent';
@@ -97,6 +98,7 @@ export async function createPhoneLayout(app:AppInfo, bridge:Bridge):Promise<void
 
 	const menu:HTMLElement = create(layout, 'div', 'phone-menu');
 	menu.hidden = true;
+	const updateExtensionButtons:()=>void = await createExtensionButtons(menu, closeAll);
 	for (const [icon, name, command] of MENU)
 	{
 		const button:HTMLButtonElement = createButton(menu, icon, name, () =>
@@ -140,6 +142,8 @@ export async function createPhoneLayout(app:AppInfo, bridge:Bridge):Promise<void
 
 	function setMenu(open:boolean):void
 	{
+		if (open)
+			updateExtensionButtons();
 		menu.hidden = !open;
 		shade.hidden = !open;
 		if (open)
