@@ -107,6 +107,21 @@ export class TypeTable
 		return [...this.engine.names, ...this.shortNames.keys()];
 	}
 
+	public get wholeNames():string[]
+	{
+		return this.engine.names;
+	}
+
+	/**
+	 * What the state of songs has, most scripts are for those.
+	 */
+	public getMainState():Map<string, Field>
+	{
+		const {states}:EngineTypes = this.engine;
+
+		return this.getFields(states.includes('states.PlayState') ? 'states.PlayState' : states[0]!) ?? new Map();
+	}
+
 	public constructor(private readonly engine:EngineTypes)
 	{
 		this.allNames = new Set(engine.names);
@@ -119,7 +134,7 @@ export class TypeTable
 
 		const game:Map<string, Field> = new Map();
 		// Most scripts are for songs
-		for (const state of ['states.PlayState', ...engine.states])
+		for (const state of engine.states.includes('states.PlayState') ? ['states.PlayState', ...engine.states] : engine.states)
 			for (const [name, field] of this.getFields(state) ?? [])
 				if (!game.has(name))
 					game.set(name, field);

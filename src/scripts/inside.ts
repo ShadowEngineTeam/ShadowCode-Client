@@ -1,3 +1,4 @@
+import { MAKERS } from './luaProblems';
 import { type Field, GAME, type Place, type Step, type TypeTable } from './types';
 
 /**
@@ -45,20 +46,75 @@ function findPlace(path:string, code:string, table:TypeTable, depth:number):Plac
 	return start && (rest.length > 0 ? table.follow(start, rest).place : start);
 }
 
+const PATH:string = '["\']([\\w.[\\]]*)$';
+const FIRST:string = '["\']([\\w.]+)["\']\\s*,\\s*';
+const PROPERTY:RegExp = new RegExp(`\\b(?:[gs]etProperty|callMethod)\\s*\\(\\s*${PATH}`);
+const TWEEN:RegExp = new RegExp(`\\b(?:startTween|doTween(?:X|Y|Angle|Alpha|Color))\\s*\\(\\s*["'][^"']*["']\\s*,\\s*${PATH}`);
+const FROM_CLASS:RegExp = new RegExp(`\\b(?:[gs]etProperty|callMethod)FromClass\\s*\\(\\s*${FIRST}${PATH}`);
+const FROM_GROUP:RegExp = new RegExp(`\\b[gs]etPropertyFromGroup\\s*\\(\\s*${FIRST}[^,"']+,\\s*${PATH}`);
+const FROM_SPRITE:RegExp = new RegExp(`\\b[gs]etPropertyLuaSprite\\s*\\(\\s*${FIRST}${PATH}`);
+
 /**
- * The same for the text in getProperty('boyfriend.sc').
+ * The same for the texts of Lua functions, like getProperty('boyfriend.sc').
+ *
+ * @param code The whole script, for the sprites and texts that it makes.
  */
-export function findInsideProperty(before:string, table:TypeTable):Map<string, Field> | null
+export function findInsideProperty(before:string, code:string, table:TypeTable):Map<string, Field> | null
 {
-	const path:string | undefined = /\b(?:[gs]etProperty|callMethod)\s*\(\s*['"]([\w.[\]]*)$/.exec(before)?.[1];
+	const game:Place = {type: GAME, isClass: false};
+	const tags:Map<string, string> = new Map(Array.from(code.matchAll(/\b(make\w+)\s*\(\s*["']([^"'.]+)["']/g)).flatMap(([, name = '', tag = '']) => MAKERS[name] ? [[tag, MAKERS[name]]] : []));
+	const follow = (path:string, from:Place):Place | null =>
+	{
+		const names:string[] = Array.from(path.matchAll(/\w+(?![\w\]])|\[[^\]]*\]/g), ([name]) => name.startsWith('[') ? '[]' : name);
+		let start:Place | null = from;
+		if (from === game && ['game', 'this', 'instance'].includes(names[0] ?? ''))
+			names.shift();
+		else if (from === game && tags.has(names[0] ?? ''))
+			start = table.toPlace(tags.get(names.shift()!));
+
+		return start && (names.length === 0 ? start : table.follow(start, names.map((name) => ({name}))).place);
+	};
+
+	let start:Place | null = game;
+	let path:string | undefined = (PROPERTY.exec(before) ?? TWEEN.exec(before))?.[1];
 	if (path === undefined)
+	{
+		const [fromClass, fromGroup, fromSprite] = [FROM_CLASS.exec(before), FROM_GROUP.exec(before), FROM_SPRITE.exec(before)];
+		const type:string | null | undefined = fromClass && table.findClass(fromClass[1]!);
+		start = type ? {type, isClass: true} : fromGroup ? follow(`${fromGroup[1]}[0]`, game) ?? follow(`${fromGroup[1]}.members[0]`, game) : fromSprite ? follow(fromSprite[1]!, game) : null;
+		path = (fromClass ?? fromGroup ?? fromSprite)?.[2];
+	}
+	if (path === undefined || !start)
 		return null;
 
-	const game:Place = {type: GAME, isClass: false};
-	const names:string[] = Array.from(path.slice(0, path.lastIndexOf('.') + 1).matchAll(/\w+(?![\w\]])|\[[^\]]*\]/g), ([name]) => name.startsWith('[') ? '[]' : name);
-	if (['game', 'this', 'instance'].includes(names[0] ?? ''))
-		names.shift();
-	const place:Place | null = names.length === 0 ? game : table.follow(game, names.map((name) => ({name}))).place;
+	const parent:string = path.slice(0, path.lastIndexOf('.') + 1);
+	const place:Place | null = follow(parent, start);
+	const found:Map<string, Field> | null = place && table.getAll(place);
+	if (!found)
+		return null;
 
-	return place && table.getAll(place);
+	const isMethod:boolean = /\bcallMethod(FromClass)?\s*\([^)]*$/.test(before);
+
+	return new Map([
+		...(parent === '' && start === game ? Array.from(tags.keys(), (name):[string, Field] => [name, {name}]) : []),
+		// Only callMethod can use functions
+		...[...found].filter(([, {args}]) => isMethod || args === undefined)
+	]);
+}
+
+/**
+ * Whether the cursor is in a text or a comment, there's no code to suggest then.
+ *
+ * @param before The line up to the cursor.
+ */
+export function isInText(before:string, isLua:boolean):boolean
+{
+	// Whole texts first, what's left of an open one stays
+	const rest:string = before.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, '');
+	const open:string | undefined = /["'].*$/.exec(rest)?.[0];
+	if (open === undefined || rest.slice(0, rest.length - open.length).includes(isLua ? '--' : '//'))
+		return rest.includes(isLua ? '--' : '//');
+
+	// '${like} this' has code in it
+	return isLua || !open.startsWith("'") || !/\$\{[^}]*$/.test(open);
 }

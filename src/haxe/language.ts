@@ -101,6 +101,8 @@ export const contributes:IExtensionManifest['contributes'] = {
 		{command: 'shadowCode.build', title: 'Build Mod', category: 'Shadow Code', icon: '$(tools)'},
 		{command: 'shadowCode.restoreBackup', title: 'Restore Backup', category: 'Shadow Code'},
 		{command: 'shadowCode.showBuildOutput', title: 'Show Build Output', category: 'Shadow Code'},
+		{command: 'shadowCode.chooseEngine', title: 'Choose Engine (classes.zip)', category: 'Shadow Code'},
+		{command: 'shadowCode.resetEngine', title: 'Use Shadow Engine Again', category: 'Shadow Code'},
 		{command: 'shadowCode.addFiles', title: 'Add Files', category: 'Shadow Code'},
 		{command: 'shadowCode.installVsix', title: 'Install Extension From File (.vsix)', category: 'Shadow Code'},
 		{command: 'shadowCode.signIn', title: 'Sign In', category: 'GitHub'},

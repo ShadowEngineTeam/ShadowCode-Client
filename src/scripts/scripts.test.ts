@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { findHScriptProblems } from './hscriptProblems';
-import { findInside, findInsideProperty } from './inside';
+import { findInside, findInsideProperty, isInText } from './inside';
+import { findTextNames } from './textNames';
 import { findEmbeddedProblems, findLuaProblems, readLuaMessages, toCharacter } from './luaProblems';
 import type { Problem } from './problems';
 import { countArguments, readArguments, TypeTable } from './types';
@@ -46,7 +47,7 @@ test('Lua messages', () =>
 	expect(toCharacter('é = 1', 3)).toBe(2);
 });
 
-const names:ScriptNames = {lua: [{name: 'makeLuaText', args: ''}], hscript: [{name: 'game'}, {name: 'Function_Stop'}], callbacks: [], table: new TypeTable({
+const names:ScriptNames = {engine: 'Shadow Engine', isLuau: true, lua: [{name: 'makeLuaText', args: ''}], hscript: [{name: 'game'}, {name: 'Function_Stop'}], callbacks: [], table: new TypeTable({
 	classes: {PlayState: 'states.PlayState', FlxSprite: 'flixel.FlxSprite'},
 	states: ['states.PlayState'],
 	types: {
@@ -112,7 +113,7 @@ test('explanations', () =>
 	expect(describe({name: 'toString', args: ''}, 'lua', all, false)).toBe('```lua\ntoString()\n```');
 	expect(describeArgument('makeLuaSprite', '?x:Float = 0', all)).toContain('Initial X position');
 
-	const {lua, callbacks} = addDocs({lua: [{name: 'getRandomBool'}, {name: 'bpm'}], hscript: [], callbacks: [{name: 'onEvent', lua: 'a, b, c, d', hscript: 'a, b, c, d'}, {name: 'onBeatHit', lua: 'x'}]}, all);
+	const {lua, callbacks} = addDocs({engine: 'Shadow Engine', isLuau: true, lua: [{name: 'getRandomBool'}, {name: 'bpm'}], hscript: [], callbacks: [{name: 'onEvent', lua: 'a, b, c, d', hscript: 'a, b, c, d'}, {name: 'onBeatHit', lua: 'x'}]}, all);
 	expect(lua).toEqual([{name: 'getRandomBool', args: '', isGuess: true}, {name: 'bpm'}]);
 	expect(callbacks.find(({name}) => name === 'onEvent')?.lua).toBe('name, value1, value2, strumTime');
 	expect(callbacks.find(({name}) => name === 'onBeatHit')?.lua).toBe('x');
@@ -196,8 +197,8 @@ test('what comes after a dot', () =>
 	expect(show('	bg.sc', 'var bg:FlxSprite = null;')).toContain('scale');
 	expect(show('PlayState.')).toEqual(['instance']);
 	expect(show('unknown.')).toEqual([]);
-	expect([...findInsideProperty("getProperty('boyfriend.scale.", table)!.keys()]).toEqual(['x', 'y']);
-	expect(findInsideProperty("setProperty('bo", table)!.has('boyfriend')).toBe(true);
+	expect([...findInsideProperty("getProperty('boyfriend.scale.", '', table)!.keys()]).toEqual(['x', 'y']);
+	expect(findInsideProperty("setProperty('bo", '', table)!.has('boyfriend')).toBe(true);
 });
 
 test('fields that Lua and its own tables don\'t have', () =>
@@ -209,4 +210,25 @@ test('fields that Lua and its own tables don\'t have', () =>
 		'rndom: Lua has no "math.rndom", did you mean "random"?', 'frmat: Lua has no "string.frmat", did you mean "format"?', 'uper: "uper" doesn\'t exist, did you mean "upper"?',
 		'lowr: "lowr" doesn\'t exist, did you mean "lower"?', 'insrt: Lua has no "table.insrt", did you mean "insert"?', 'speeed: "speeed" doesn\'t exist, did you mean "speed"?', 'clok: Lua has no "os.clok", did you mean "clock"?'
 	]);
+});
+
+test('no code is suggested in texts', () =>
+{
+	const inside:string[] = ['list.push([sprite, shader.getFloat("amp', "a = 'it", 'x("a", "b', '// any', 'trace("a\\"b', 'a = "x"; // it\'s'];
+	const outside:string[] = ['list.push([sprite, shader.getFloat("amp"), an', "trace('health: ${heal", 'an', "x('a', b"];
+	expect(inside.filter((text) => !isInText(text, false))).toEqual([]);
+	expect(outside.filter((text) => isInText(text, false))).toEqual([]);
+	expect([isInText('makeLuaText("a', true), isInText('-- make', true), isInText('make', true)]).toEqual([true, true, false]);
+});
+
+test('names that fit into texts', async () =>
+{
+	const shaders = async ():Promise<string[]> => ['uniform float amp, speed;\nuniform vec2 size;\nuniform highp float list[4];\nuniform sampler2D noise;\nuniform vec4 openfl_ColorMultiplierv;'];
+	const find = async (before:string, language:'lua' | 'hscript', code:string = ''):Promise<string[]> => (await findTextNames(before, code, language, shaders)).map(({name}) => name);
+	expect(await find('shader.getFloat("a', 'hscript')).toEqual(['amp', 'speed']);
+	expect(await find('shader.setFloatArray("', 'hscript')).toEqual(['size', 'list']);
+	expect(await find('setShaderFloat("tag", "', 'lua')).toEqual(['amp', 'speed']);
+	expect(await find('getVar("', 'hscript', 'setVar("score", 1); setVar("score", 2); setVar("name", "")')).toEqual(['score', 'name']);
+	expect(await find('addLuaSprite("', 'lua', 'makeLuaSprite("bg", "")')).toEqual(['bg']);
+	expect(await find('trace("', 'hscript', 'setVar("score", 1)')).toEqual([]);
 });

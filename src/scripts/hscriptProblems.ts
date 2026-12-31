@@ -128,6 +128,10 @@ class ChainChecker
 			return found && args === undefined ? {type: found, isClass: true} : null;
 		}
 
+		// The names of a class are its own, not the ones of the state
+		if (this.content.isClass)
+			return null;
+
 		return this.table.getAll(game)!.has(name) ? this.table.follow(game, [args === undefined ? {name} : {name, args}], this.imports).place : null;
 	}
 

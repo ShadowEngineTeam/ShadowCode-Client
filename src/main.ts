@@ -6,6 +6,7 @@ import { Bridge } from './bridge/bridge';
 import { type AppInfo, PROTOCOL_VERSION, VERSION } from './bridge/protocol';
 import { registerBuild } from './haxe/build';
 import { connectDocuments } from './mobile/documents';
+import { registerEngine } from './scripts/engine';
 import { registerScripts } from './scripts/scripts';
 import { registerGameOutput } from './haxe/gameOutput';
 import { registerAccount } from './github/account';
@@ -82,6 +83,7 @@ async function main():Promise<void>
 	await extension.setAsDefaultApi();
 	registerBuild(api, bridge, app);
 	registerScripts(api, bridge, app);
+	registerEngine(api, bridge);
 	if (isPhone)
 	{
 		(await import('./mobile/phoneLayout')).followProject(api);

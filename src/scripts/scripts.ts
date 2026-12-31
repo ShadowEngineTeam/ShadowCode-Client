@@ -5,7 +5,8 @@ import { registerChecks } from './checks';
 import { endsInHaxe, findAllHaxe } from './embeddedHaxe';
 import { isScript } from './scriptFiles';
 import { addDocs, type Docs, describe, describeArgument } from './docs';
-import { findInside, findInsideProperty } from './inside';
+import { findInside, findInsideProperty, isInText } from './inside';
+import { findTextNames } from './textNames';
 import { type EngineTypes, type Field, toScriptNames, TypeTable } from './types';
 import { type ScriptCallback, type ScriptLanguage, type ScriptName, type ScriptNames, findCall, findOwn } from './scriptNames';
 
@@ -81,24 +82,48 @@ export async function registerScripts(api:typeof vscode, bridge:Bridge, app:AppI
 	registerProviders(api, 'lua', (document, position) => isInHaxe(document, position) ? forHScript : forLua);
 }
 
+const isClassScript = (code:string):boolean => /^\s*(?:\w+\s+)*class\s+[A-Z]\w*/m.test(code);
+
+const SHADER_TIME:number = 3000;
+let shaders:Promise<string[]> | null = null;
+
+/**
+ * Kept for a moment, every letter asks for them.
+ */
+function readShaders(api:typeof vscode):Promise<string[]>
+{
+	if (!shaders)
+	{
+		shaders = (async () =>
+		{
+			const files:vscode.Uri[] = await api.workspace.findFiles('**/*.{frag,vert}', undefined, 200);
+
+			return await Promise.all(files.map(async (file) => new TextDecoder().decode(await api.workspace.fs.readFile(file))));
+		})().catch(() => []);
+		setTimeout(() => shaders = null, SHADER_TIME);
+	}
+
+	return shaders;
+}
+
 async function loadNames(bridge:Bridge, app:AppInfo):Promise<ScriptNames>
 {
 	try
 	{
-		const {lua, hscript, callbacks, ...types}:ScriptNames & Partial<EngineTypes> = JSON.parse(new TextDecoder().decode(await bridge.request('fs.readFile', {path: app.scripts!})));
+		const {engine = 'Shadow Engine', isLuau = true, lua, hscript, callbacks, ...types}:ScriptNames & Partial<EngineTypes> = JSON.parse(new TextDecoder().decode(await bridge.request('fs.readFile', {path: app.scripts!})));
 
-		return {lua, hscript, callbacks, ...(types.types ? {table: new TypeTable(types as EngineTypes)} : {})};
+		return {engine, isLuau, lua, hscript, callbacks, ...(types.types ? {table: new TypeTable(types as EngineTypes)} : {})};
 	}
 	catch
 	{
 		// From an older engine
-		return {lua: [], hscript: [], callbacks: []};
+		return {engine: 'The engine', isLuau: true, lua: [], hscript: [], callbacks: []};
 	}
 }
 
 interface Providers
 {
-	complete(document:vscode.TextDocument, position:vscode.Position):vscode.CompletionItem[];
+	complete(document:vscode.TextDocument, position:vscode.Position):Promise<vscode.CompletionItem[]>;
 	/**
 	 * Adds the explanation, only for the one that is selected.
 	 */
@@ -131,6 +156,8 @@ function createProviders(api:typeof vscode, language:ScriptLanguage, names:Scrip
 		findOwn(language === 'hscript' && document.languageId === 'lua' ? findAllHaxe(document.getText()) : document.getText(), language);
 	const find = (document:vscode.TextDocument, name:string):ScriptName | undefined =>
 		getOwn(document).find((entry) => entry.name === name) ?? known.get(name) ?? calls.find((entry) => entry.name === name);
+
+	const state:ScriptName[] = language === 'hscript' && table ? toScriptNames(table.getMainState()).filter(({name}) => !name.startsWith('_') && !known.has(name)) : [];
 
 	const explained:WeakMap<vscode.CompletionItem, ScriptName> = new WeakMap();
 	const isCallback = (entry:ScriptName):boolean => calls.includes(entry);
@@ -187,14 +214,24 @@ function createProviders(api:typeof vscode, language:ScriptLanguage, names:Scrip
 
 			return item;
 		},
-		complete(document, position)
+		async complete(document, position)
 		{
 			const before:string = document.lineAt(position).text.slice(0, position.character);
-			const inside:Map<string, Field> | null = !table ? null : language === 'lua' ? findInsideProperty(before, table) : findInside(before, document.getText(), table);
+			const isText:boolean = isInText(before, language === 'lua');
+			const inside:Map<string, Field> | null = !table || isText && language !== 'lua' ? null : language === 'lua' ? findInsideProperty(before, document.getText(), table) : findInside(before, document.getText(), table);
 			if (inside)
 				return toScriptNames(inside).map((entry) => createItem(language === 'lua' ? {name: entry.name} : entry, entry.args === undefined ? api.CompletionItemKind.Field : api.CompletionItemKind.Method, entry.name.startsWith('_') ? 1 : 0));
+			if (isText)
+				return (await findTextNames(before, document.getText(), language, () => readShaders(api), table?.wholeNames)).map(({name, type}) =>
+				{
+					const item:vscode.CompletionItem = new api.CompletionItem({label: name, ...(type ? {description: type} : {})}, api.CompletionItemKind.Variable);
+					// Classes have dots in their names
+					item.range = new api.Range(position.translate(0, -/[\w.]*$/.exec(before)![0].length), position);
+
+					return item;
+				});
 			// There is nothing known about what's in other objects
-			if (/[.:]\s*\w*$/.test(before) || /(^|\s)(local|var|final|import)\s+[\w.]*$/.test(before))
+			if ( /[.:]\s*\w*$/.test(before) || /(^|\s)(local|var|final|import)\s+[\w.]*$/.test(before))
 				return [];
 
 			if (/^\s*(\w+\s+)*function\s+\w*$/.test(before))
@@ -208,6 +245,8 @@ function createProviders(api:typeof vscode, language:ScriptLanguage, names:Scrip
 			return [
 				...own.map((entry) => createItem(entry, getKind(entry), 0)),
 				...names.filter(({name}) => !ownNames.has(name)).map((entry) => createItem(entry, getKind(entry), entry.deprecated ? 4 : 1)),
+				// The state's own things work without `game`, but not inside of classes
+				...(isClassScript(document.getText()) ? [] : state.filter(({name}) => !ownNames.has(name)).map((entry) => createItem(entry, entry.args === undefined ? Kind.Field : Kind.Method, 2))),
 				...Object.entries(TEMPLATES[language]).map(([name, text]) => createTemplate(name, text)),
 				...KEYWORDS[language].filter((name) => !Object.hasOwn(TEMPLATES[language], name)).map((name) => createItem({name}, Kind.Keyword, 2)),
 				...(/^\w*$/.test(before) ? calls.filter(({name}) => !ownNames.has(name)).map((entry) => createCallback(entry, false)) : [])

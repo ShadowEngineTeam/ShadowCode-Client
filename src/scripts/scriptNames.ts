@@ -29,6 +29,11 @@ export interface ScriptCallback
  */
 export interface ScriptNames
 {
+	engine:string;
+	/**
+	 * Others have LuaJIT, with more in its libraries.
+	 */
+	isLuau:boolean;
 	lua:ScriptName[];
 	hscript:ScriptName[];
 	callbacks:ScriptCallback[];

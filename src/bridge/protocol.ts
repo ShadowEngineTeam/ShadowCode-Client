@@ -1,7 +1,7 @@
 /**
  * Has to match Bridge.PROTOCOL_VERSION in source/bridge/Bridge.hx
  */
-export const PROTOCOL_VERSION:number = 15;
+export const PROTOCOL_VERSION:number = 16;
 
 /**
  * Of Shadow Code, releases use it too. The default of android/app/build.gradle has to match.
@@ -22,6 +22,7 @@ export interface HScriptCheck
 		variables:{ name:string; type?:string; chain?:{ name:string; end:number; args?:number }[] }[];
 		imports:[short:string, path:string][];
 		created:{ name:string; start:number; args:number }[];
+		isClass?:boolean;
 	};
 }
 
@@ -160,6 +161,11 @@ export interface Requests
 	 * On computers, with the dialog of the system. The page has to reload when one was opened.
 	 */
 	'project.choose':{ params:void; result:{ opened:boolean } };
+	/**
+	 * With a classes.zip as the body, the page reloads after both.
+	 */
+	'engine.choose':{ params:Record<string, never>; result:null };
+	'engine.reset':{ params:void; result:null };
 	'project.close':{ params:void; result:null };
 	/**
 	 * Stops the ones that a page from before started.

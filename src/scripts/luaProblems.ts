@@ -124,7 +124,7 @@ export function findLuaProblems(code:string, output:string, names:ScriptNames, k
 	if (names.lua.length === 0)
 		return [];
 
-	const calls:Problem[] = [...findCallProblems(code, readCalls(messages, toOffset), names), ...findFieldProblems(messages, toOffset)];
+	const calls:Problem[] = [...findCallProblems(code, readCalls(messages, toOffset), names), ...findFieldProblems(messages, toOffset, names.isLuau)];
 	// The second ones can make names that aren't visible in the code
 	if (/\b(_G|getfenv|setfenv|loadstring|require)\b/.test(code))
 		return calls;
@@ -139,7 +139,7 @@ export function findLuaProblems(code:string, output:string, names:ScriptNames, k
 	return [
 		...texts.map(({start, end}) => ({start: toOffset(start), end: toOffset(end), message: 'There is a ".." or "," missing before this text', isError: true})),
 		...missing.map(({start, end, text, kind}) => createProblem(text, toOffset(start), toOffset(end), candidates,
-			kind === 'C' ? `Shadow Engine and this file have no function "${text}"` : kind === 'R' ? `"${text}" is never set` : null)).filter((problem) => problem !== null),
+			kind === 'C' ? `${names.engine} and this file have no function "${text}"` : kind === 'R' ? `"${text}" is never set` : null)).filter((problem) => problem !== null),
 		...calls
 	];
 }
@@ -147,7 +147,7 @@ export function findLuaProblems(code:string, output:string, names:ScriptNames, k
 /**
  * Fields that the libraries of Lua, texts or the tables of the file don't have.
  */
-function findFieldProblems(messages:LuaMessage[], toOffset:(position:[number, number])=>number):Problem[]
+function findFieldProblems(messages:LuaMessage[], toOffset:(position:[number, number])=>number, isLuau:boolean):Problem[]
 {
 	const own:Set<string> = new Set(messages.filter(({kind}) => kind === 'D').map(({text}) => text));
 
@@ -163,7 +163,7 @@ function findFieldProblems(messages:LuaMessage[], toOffset:(position:[number, nu
 		{
 			const similar:string | null = findSimilar(name, library, true);
 
-			return library.includes(name) ? [] : [{start: place[0], end: place[1], message: `Lua has no "${owner}.${name}"${similar ? `, did you mean "${similar}"?` : ''}`, isError: true}];
+			return library.includes(name) || !isLuau && !similar ? [] : [{start: place[0], end: place[1], message: `Lua has no "${owner}.${name}"${similar ? `, did you mean "${similar}"?` : ''}`, isError: true}];
 		}
 
 		// The other ones could come from another script
@@ -207,7 +207,7 @@ const OBJECTS:Record<string, number> = {
 /**
  * What these make, by the tag in their first argument.
  */
-const MAKERS:Record<string, string> = {
+export const MAKERS:Record<string, string> = {
 	makeLuaSprite: 'psychlua.ModchartSprite', makeAnimatedLuaSprite: 'psychlua.ModchartSprite', makeLuaText: 'flixel.text.FlxText'
 };
 
