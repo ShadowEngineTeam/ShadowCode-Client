@@ -34,6 +34,10 @@ export interface PhoneApp
 	 */
 	saveAs(name:string):void;
 	/**
+	 * Sends something to https://github.com/login/path, websites aren't allowed to. Answers with `shadowCodeLogin`, null when it wasn't reached.
+	 */
+	login(id:number, path:string, body:string):void;
+	/**
 	 * For files of other apps, only on Android. Answers with `shadowCodeFile`.
 	 */
 	requestFile?(id:number, method:string, params:string, body:string | null):void;
@@ -52,6 +56,7 @@ declare global
 		shadowCodeApp?:PhoneApp;
 		shadowCodeBack?:()=>boolean;
 		shadowCodeFile?:(id:number, answer:FileAnswer)=>void;
+		shadowCodeLogin?:(id:number, text:string | null)=>void;
 		shadowCodeChosen?:(path:string | null)=>void;
 		/**
 		 * Opens what `getLast` has, for when the game opens a mod while the editor is running.

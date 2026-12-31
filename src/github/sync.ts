@@ -74,7 +74,7 @@ export async function setSync(isOn:boolean):Promise<void>
 {
 	if (isOn)
 	{
-		const account:Account | null = getAccount() ?? await signIn(api, ['gist']);
+		const account:Account | null = getAccount() ?? await signIn(api, bridge, ['gist']);
 		if (!account)
 			return;
 

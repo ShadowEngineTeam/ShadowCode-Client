@@ -1,7 +1,7 @@
 /**
  * Has to match Bridge.PROTOCOL_VERSION in source/bridge/Bridge.hx
  */
-export const PROTOCOL_VERSION:number = 12;
+export const PROTOCOL_VERSION:number = 13;
 
 /**
  * Of Shadow Code, the default of android/app/build.gradle has to match
@@ -132,6 +132,7 @@ export interface Requests
 	 * Null when the system has no file dialog. The path is null when nothing was chosen.
 	 */
 	'dialog.choose':{ params:{ save:boolean; path:string }; result:{ path:string | null } | null };
+	'github.login':{ params:{ path:string; body:string }; result:{ text:string } };
 	'haxe.run':{ params:{ program:string; args:string[] }; result:RunResult };
 	'haxe.start':{ params:{ id:number; args:string[] }; result:null };
 	'haxe.write':{ params:{ id:number }; result:null };

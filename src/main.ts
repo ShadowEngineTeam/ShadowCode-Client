@@ -79,9 +79,9 @@ async function main():Promise<void>
 	registerAddFiles(api, app);
 	await useSystemDialogs(bridge);
 	await registerVsix(api, bridge, app);
-	await registerAccount(api);
+	await registerAccount(api, bridge);
 	await registerSync(api, bridge, app);
-	registerGitHubCommands(api);
+	registerGitHubCommands(api, bridge);
 
 	if (!app.hasFolder || app.isDocuments)
 		return;
