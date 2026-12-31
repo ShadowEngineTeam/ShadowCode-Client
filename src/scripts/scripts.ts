@@ -19,10 +19,10 @@ const MAX_CALL_LINES:number = 30;
  * The ones of Lua itself.
  */
 const LUA_NAMES:ScriptName[] = [
-	...['bit32', 'buffer', 'coroutine', 'math', 'os', 'string', 'table', 'utf8'].map((name) => ({name})),
+	...['bit', 'bit32', 'buffer', 'coroutine', 'debug', 'io', 'jit', 'math', 'os', 'package', 'string', 'table', 'utf8'].map((name) => ({name})),
 	...Object.entries({
-		assert: 'value, message', error: 'message, level', getmetatable: 'table', ipairs: 'table', next: 'table, index', pairs: 'table', pcall: 'function, ...', print: '...',
-		rawequal: 'a, b', rawget: 'table, index', rawset: 'table, index, value', select: 'index, ...', setmetatable: 'table, metatable', tonumber: 'value, base', tostring: 'value',
+		assert: 'value, message', collectgarbage: 'option, value', dofile: 'path', error: 'message, level', getmetatable: 'table', ipairs: 'table', load: 'code, name, mode, env', loadfile: 'path', loadstring: 'code, name', next: 'table, index', pairs: 'table', pcall: 'function, ...', print: '...',
+		rawequal: 'a, b', rawget: 'table, index', rawset: 'table, index, value', require: 'name', select: 'index, ...', setmetatable: 'table, metatable', tonumber: 'value, base', tostring: 'value',
 		type: 'value', typeof: 'value', unpack: 'list, start, end', xpcall: 'function, handler, ...'
 	}).map(([name, args]) => ({name, args}))
 ];

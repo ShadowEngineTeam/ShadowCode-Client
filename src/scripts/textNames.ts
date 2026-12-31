@@ -50,7 +50,7 @@ export async function findTextNames(before:string, code:string, language:ScriptL
 		return unique(Array.from(code.matchAll(/\bsetVar\(\s*["'](\w+)["']/g), ([, name]) => ({name: name!})));
 
 	// Sprites and texts that the script made
-	if (language === 'lua' && /\b(?!make)\w*(?:Lua|Shader|Object|Anim|Text|Tween|Graphic|Scroll|Blend|Clicked|Screen|Overlap)\w*\(\s*["']\w*$/.test(before))
+	if (language === 'lua' && /\b(?!make)\w*(?:Lua|Shader|Object|Anim|Text|Tween|Sprite|Canvas|canvas|Flicker|flicker|Graphic|Scroll|Blend|Clicked|Screen|Overlap)\w*\(\s*["']\w*$/.test(before))
 		return unique(Array.from(code.matchAll(/\bmake\w+\(\s*["'](\w+)["']/g), ([, name]) => ({name: name!})));
 
 	return [];

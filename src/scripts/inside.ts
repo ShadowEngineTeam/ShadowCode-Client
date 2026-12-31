@@ -49,7 +49,7 @@ function findPlace(path:string, code:string, table:TypeTable, depth:number):Plac
 const PATH:string = '["\']([\\w.[\\]]*)$';
 const FIRST:string = '["\']([\\w.]+)["\']\\s*,\\s*';
 const PROPERTY:RegExp = new RegExp(`\\b(?:[gs]etProperty|callMethod)\\s*\\(\\s*${PATH}`);
-const TWEEN:RegExp = new RegExp(`\\b(?:startTween|doTween(?:X|Y|Angle|Alpha|Color))\\s*\\(\\s*["'][^"']*["']\\s*,\\s*${PATH}`);
+const TWEEN:RegExp = new RegExp(`\\b(?:startTween|doTween(?:X|Y|Angle|Alpha|Color|Circle|Path|Shake))\\s*\\(\\s*["'][^"']*["']\\s*,\\s*${PATH}`);
 const FROM_CLASS:RegExp = new RegExp(`\\b(?:[gs]etProperty|callMethod)FromClass\\s*\\(\\s*${FIRST}${PATH}`);
 const FROM_GROUP:RegExp = new RegExp(`\\b[gs]etPropertyFromGroup\\s*\\(\\s*${FIRST}[^,"']+,\\s*${PATH}`);
 const FROM_SPRITE:RegExp = new RegExp(`\\b[gs]etPropertyLuaSprite\\s*\\(\\s*${FIRST}${PATH}`);

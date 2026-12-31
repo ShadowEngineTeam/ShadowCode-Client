@@ -6,16 +6,20 @@ import { findOwn, findSimilar, type ScriptNames } from './scriptNames';
 import { type Argument, type Field, GAME, type Place, readArguments, type TypeTable } from './types';
 
 /**
- * What the Luau of Shadow Engine has in them.
+ * What the Luau of Shadow Engine has in them, hxluau adds the ones of LuaJIT.
  */
 export const LUA_LIBRARIES:Record<string, readonly string[]> = {
+	bit: ['arshift', 'band', 'bnot', 'bor', 'bswap', 'bxor', 'lshift', 'rol', 'ror', 'rshift', 'tobit', 'tohex'],
 	bit32: ['arshift', 'band', 'bnot', 'bor', 'btest', 'bxor', 'byteswap', 'countlz', 'countrz', 'extract', 'lrotate', 'lshift', 'replace', 'rrotate', 'rshift'],
 	buffer: ['copy', 'create', 'fill', 'fromstring', 'len', 'readbits', 'readf32', 'readf64', 'readi16', 'readi32', 'readi8', 'readstring', 'readu16', 'readu32', 'readu8', 'tostring', 'writebits', 'writef32', 'writef64', 'writei16', 'writei32', 'writei8', 'writestring', 'writeu16', 'writeu32', 'writeu8'],
 	coroutine: ['close', 'create', 'isyieldable', 'resume', 'running', 'status', 'wrap', 'yield'],
-	debug: ['info', 'traceback'],
+	debug: ['gethook', 'getinfo', 'getlocal', 'getmetatable', 'getregistry', 'getupvalue', 'info', 'sethook', 'setmetatable', 'setupvalue', 'traceback'],
+	io: ['close', 'flush', 'input', 'lines', 'open', 'output', 'popen', 'read', 'stderr', 'stdin', 'stdout', 'tmpfile', 'type', 'write'],
+	jit: ['arch', 'flush', 'off', 'on', 'os', 'status', 'version', 'version_num'],
 	math: ['abs', 'acos', 'asin', 'atan', 'atan2', 'ceil', 'clamp', 'cos', 'cosh', 'deg', 'e', 'exp', 'floor', 'fmod', 'frexp', 'huge', 'isfinite', 'isinf', 'isnan', 'ldexp', 'lerp', 'log', 'log10', 'map', 'max', 'min', 'modf', 'nan', 'noise', 'phi', 'pi', 'pow', 'rad', 'random', 'randomseed', 'round', 'sign', 'sin', 'sinh', 'sqrt', 'tan', 'tanh', 'tau'],
-	os: ['clock', 'date', 'difftime', 'exit', 'time'],
-	string: ['byte', 'char', 'find', 'format', 'gmatch', 'gsub', 'len', 'lower', 'match', 'pack', 'packsize', 'rep', 'reverse', 'split', 'sub', 'unpack', 'upper'],
+	os: ['clock', 'date', 'difftime', 'execute', 'exit', 'getenv', 'remove', 'rename', 'setlocale', 'time', 'tmpname'],
+	package: ['config', 'cpath', 'loaded', 'path', 'preload', 'seeall'],
+	string: ['byte', 'char', 'dump', 'find', 'format', 'gmatch', 'gsub', 'len', 'lower', 'match', 'pack', 'packsize', 'rep', 'reverse', 'split', 'sub', 'unpack', 'upper'],
 	table: ['clear', 'clone', 'concat', 'create', 'find', 'foreach', 'foreachi', 'freeze', 'getn', 'insert', 'isfrozen', 'maxn', 'move', 'pack', 'remove', 'sort', 'unpack'],
 	utf8: ['char', 'charpattern', 'codepoint', 'codes', 'len', 'offset'],
 	vector: ['abs', 'angle', 'ceil', 'clamp', 'create', 'cross', 'dot', 'floor', 'lerp', 'magnitude', 'max', 'min', 'normalize', 'one', 'sign', 'zero']
@@ -201,14 +205,23 @@ function readCalls(messages:LuaMessage[], toOffset:(position:[number, number])=>
  */
 const OBJECTS:Record<string, number> = {
 	getProperty: 0, setProperty: 0, callMethod: 0,
-	startTween: 1, doTweenX: 1, doTweenY: 1, doTweenAngle: 1, doTweenAlpha: 1, doTweenColor: 1
+	startTween: 1, doTweenX: 1, doTweenY: 1, doTweenAngle: 1, doTweenAlpha: 1, doTweenColor: 1, doTweenCircle: 1, doTweenPath: 1, doTweenShake: 1,
+	setSpriteFilter: 0, removeSpriteFilter: 0, flickerObject: 0, stopFlicker: 0, makeLuaEffectSprite: 1
 };
 
 /**
  * What these make, by the tag in their first argument.
  */
 export const MAKERS:Record<string, string> = {
-	makeLuaSprite: 'psychlua.ModchartSprite', makeAnimatedLuaSprite: 'psychlua.ModchartSprite', makeLuaText: 'flixel.text.FlxText'
+	makeLuaSprite: 'psychlua.ModchartSprite', makeAnimatedLuaSprite: 'psychlua.ModchartSprite', makeLuaText: 'flixel.text.FlxText',
+	makeLuaBackdrop: 'flixel.addons.display.FlxBackdrop', makeSkewedLuaSprite: 'flixel.addons.effects.FlxSkewedSprite', makeLuaTrail: 'objects.GhostTrail',
+	makeLuaVisualizer: 'objects.VisualizerBars', makeLuaTypeText: 'psychlua.AddonFunctions.TypeText', makeLuaEmitter: 'flixel.effects.particles.FlxEmitter',
+	makeLuaBar: 'flixel.ui.FlxBar', makeLuaImageBar: 'flixel.ui.FlxBar', makeLuaGradient: 'flixel.FlxSprite', makeLuaCanvas: 'flixel.FlxSprite',
+	makeLuaPieDial: 'flixel.addons.display.FlxPieDial', makeLuaRadialGauge: 'flixel.addons.display.FlxRadialGauge',
+	makeLuaSliceSprite: 'flixel.addons.display.FlxSliceSprite', makeLuaTiledSprite: 'flixel.addons.display.FlxTiledSprite',
+	makeLuaClothSprite: 'flixel.addons.effects.FlxClothSprite', makeLuaEffectSprite: 'flixel.addons.effects.chainable.FlxEffectSprite',
+	makeLuaArrow: 'flixel.addons.display.shapes.FlxShapeArrow', makeLuaLightning: 'flixel.addons.display.shapes.FlxShapeLightning',
+	makeLuaDonut: 'flixel.addons.display.shapes.FlxShapeDonut', makeLuaGrid: 'flixel.addons.display.shapes.FlxShapeGrid'
 };
 
 function findCallProblems(code:string, calls:Call[], names:ScriptNames):Problem[]
@@ -223,7 +236,7 @@ function findCallProblems(code:string, calls:Call[], names:ScriptNames):Problem[
 	for (const {name, texts} of calls)
 	{
 		const tag:string | undefined = texts.find(({argument}) => argument === 0)?.text.replaceAll('.', '');
-		if (tag && /^(make|create|set)/.test(name) && !/^set(Property|Object|Text|Graphic|Scroll|Blend|Health|Score)/.test(name))
+		if (tag && /^(make(?!Graphic)|create|setVar$)/.test(name))
 			tags.set(tag, tags.has(tag) && tags.get(tag) !== (MAKERS[name] ?? null) ? null : MAKERS[name] ?? null);
 	}
 

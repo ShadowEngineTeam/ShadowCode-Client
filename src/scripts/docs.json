@@ -128,6 +128,375 @@
 			},
 			"example": "makeLuaVisualizer('bars', 440, 500, 400, 120, 24, 'FFCC00')\nsetObjectCamera('bars', 'hud')\naddLuaSprite('bars', true)"
 		},
+		"makeLuaSliceSprite": {
+			"args": "tag, image, x, y, width, height, sliceX, sliceY, sliceWidth, sliceHeight",
+			"text": "Creates a box from an image whose corners keep their size, like a dialogue box or a button. Only the middle part and the edges get bigger. Change its size with its `width` and `height`.",
+			"params": {
+				"tag": "`String` Unique sprite identifier",
+				"image": "`String` Image path (no extension)",
+				"x": "`Float` X position",
+				"y": "`Float` Y position",
+				"width": "`Float` Width of the sprite",
+				"height": "`Float` Height of the sprite",
+				"sliceX": "`Float` Left of the middle part in the image",
+				"sliceY": "`Float` Top of the middle part",
+				"sliceWidth": "`Float` Width of the middle part",
+				"sliceHeight": "`Float` Height of the middle part"
+			},
+			"example": "-- a 48x48 image with corners of 16x16\nmakeLuaSliceSprite('box', 'box', 100, 500, 600, 150, 16, 16, 16, 16)\naddLuaSprite('box')"
+		},
+		"makeLuaTiledSprite": {
+			"args": "tag, image, x, y, width, height, ?repeatX, ?repeatY",
+			"text": "Fills an area with an image that repeats. Move the image inside of it with its `scrollX` and `scrollY`. For the whole screen, `makeLuaBackdrop` is easier.",
+			"params": {
+				"tag": "`String` Unique sprite identifier",
+				"image": "`String` Image path (no extension)",
+				"x": "`Float` X position",
+				"y": "`Float` Y position",
+				"width": "`Float` Width of the area",
+				"height": "`Float` Height of the area",
+				"repeatX": "`Bool` Whether it repeats sideways (default true)",
+				"repeatY": "`Bool` Whether it repeats up and down (default true)"
+			},
+			"example": "makeLuaTiledSprite('road', 'road', 0, 600, 1280, 120)\naddLuaSprite('road')\n\nfunction onUpdate(elapsed)\n    setProperty('road.scrollX', getProperty('road.scrollX') - 300 * elapsed)\nend"
+		},
+		"makeLuaClothSprite": {
+			"args": "tag, image, ?x, ?y, ?columns, ?rows, ?pinned",
+			"text": "Creates an image that moves like cloth, for flags and curtains. Its `meshVelocity` is the wind and gravity, in pixels per second.",
+			"params": {
+				"tag": "`String` Unique sprite identifier",
+				"image": "`String` Image path (no extension)",
+				"x": "`Float` X position (default 0)",
+				"y": "`Float` Y position (default 0)",
+				"columns": "`Int` Points sideways, more look smoother and cost more (default 10)",
+				"rows": "`Int` Points up and down (default 10)",
+				"pinned": "`String` The side that is held: `'up'`, `'down'`, `'left'`, `'right'` or `'none'` (default 'up')"
+			},
+			"example": "makeLuaClothSprite('flag', 'flag', 200, 100, 10, 10, 'left')\nsetProperty('flag.meshVelocity.x', 80)\nsetProperty('flag.meshVelocity.y', 20)\naddLuaSprite('flag')"
+		},
+		"makeLuaStarField": {
+			"args": "tag, ?x, ?y, ?width, ?height, ?stars, ?is3D",
+			"text": "Creates moving stars on a black background.",
+			"params": {
+				"tag": "`String` Unique sprite identifier",
+				"x": "`Int` X position (default 0)",
+				"y": "`Int` Y position (default 0)",
+				"width": "`Int` Width, `0` for the whole screen (default 0)",
+				"height": "`Int` Height, `0` for the whole screen (default 0)",
+				"stars": "`Int` How many (default 300)",
+				"is3D": "`Bool` Whether they fly towards the player instead of sideways (default false)"
+			},
+			"example": "makeLuaStarField('stars', 0, 0, 0, 0, 400, true)\nsetScrollFactor('stars', 0, 0)\naddLuaSprite('stars')"
+		},
+		"makeLuaGradient": {
+			"args": "tag, x, y, width, height, colors, ?rotation",
+			"text": "Creates a sprite that fades from color to color.",
+			"params": {
+				"tag": "`String` Unique sprite identifier",
+				"x": "`Float` X position",
+				"y": "`Float` Y position",
+				"width": "`Int` Width",
+				"height": "`Int` Height",
+				"colors": "`Table` Color hexes, from the first to the last",
+				"rotation": "`Int` `90` goes from top to bottom, `180` from left to right (default 90)"
+			},
+			"example": "makeLuaGradient('sky', 0, 0, 1280, 720, {'1B2A6B', 'E8705A', 'FFD27F'})\naddLuaSprite('sky')"
+		},
+		"makeLuaPieDial": {
+			"args": "tag, ?x, ?y, ?radius, ?color, ?clockwise, ?innerRadius",
+			"text": "Creates a circle that fills like a clock. Set how full it is with its `amount`, from 0 to 1. It has 36 steps, `makeLuaRadialGauge` is smooth.",
+			"params": {
+				"tag": "`String` Unique sprite identifier",
+				"x": "`Float` X position (default 0)",
+				"y": "`Float` Y position (default 0)",
+				"radius": "`Int` Radius in pixels (default 50)",
+				"color": "`String` Color hex (default 'FFFFFF')",
+				"clockwise": "`Bool` The way it fills (default true)",
+				"innerRadius": "`Int` Radius of a hole in the middle (default 0)"
+			},
+			"example": "makeLuaPieDial('timer', 600, 50, 40, 'FFCC00', true, 25)\nsetObjectCamera('timer', 'hud')\nsetProperty('timer.amount', 0.75)\naddLuaSprite('timer')"
+		},
+		"makeLuaRadialGauge": {
+			"args": "tag, ?x, ?y, ?image, ?radius, ?color, ?innerRadius",
+			"text": "Like `makeLuaPieDial`, but smooth, and it works with any image too. Set how full it is with its `amount`, from 0 to 1.",
+			"params": {
+				"tag": "`String` Unique sprite identifier",
+				"x": "`Float` X position (default 0)",
+				"y": "`Float` Y position (default 0)",
+				"image": "`String` Image path (no extension). A circle if left out (optional)",
+				"radius": "`Int` Radius of the circle (default 50)",
+				"color": "`String` Color hex (default 'FFFFFF')",
+				"innerRadius": "`Int` Radius of a hole in the middle (default 0)"
+			},
+			"example": "makeLuaRadialGauge('gauge', 600, 50, 'heart')\nsetProperty('gauge.amount', 0.5)\naddLuaSprite('gauge')"
+		},
+		"makeLuaArrow": {
+			"args": "tag, x1, y1, x2, y2, ?color, ?thickness, ?headSize",
+			"text": "Creates an arrow.",
+			"params": {
+				"tag": "`String` Unique sprite identifier",
+				"x1": "`Float` Where it starts",
+				"y1": "`Float` Where it starts",
+				"x2": "`Float` Where it points",
+				"y2": "`Float` Where it points",
+				"color": "`String` Color hex (default 'FFFFFF')",
+				"thickness": "`Float` Thickness of the line (default 4)",
+				"headSize": "`Float` Size of the head (default 20)"
+			},
+			"example": "makeLuaArrow('look', 200, 200, 400, 300, 'FF0000')\naddLuaSprite('look', true)"
+		},
+		"makeLuaLightning": {
+			"args": "tag, x1, y1, x2, y2, ?color, ?thickness",
+			"text": "Creates a lightning bolt, with a random shape every time.",
+			"params": {
+				"tag": "`String` Unique sprite identifier",
+				"x1": "`Float` Where it starts",
+				"y1": "`Float` Where it starts",
+				"x2": "`Float` Where it ends",
+				"y2": "`Float` Where it ends",
+				"color": "`String` Color hex (default 'FFFFFF')",
+				"thickness": "`Float` Thickness of the line (default 3)"
+			},
+			"example": "makeLuaLightning('bolt', 600, 0, 700, 500, 'AACCFF')\naddLuaSprite('bolt', true)\nflickerObject('bolt', 0.3, 0.04, false)"
+		},
+		"makeLuaDonut": {
+			"args": "tag, x, y, radius, innerRadius, ?color",
+			"text": "Creates a ring.",
+			"params": {
+				"tag": "`String` Unique sprite identifier",
+				"x": "`Float` X position",
+				"y": "`Float` Y position",
+				"radius": "`Float` Radius in pixels",
+				"innerRadius": "`Float` Radius of the hole",
+				"color": "`String` Color hex (default 'FFFFFF')"
+			},
+			"example": "makeLuaDonut('ring', 300, 200, 80, 60, '00FFAA')\naddLuaSprite('ring', true)"
+		},
+		"makeLuaGrid": {
+			"args": "tag, x, y, cellWidth, cellHeight, columns, rows, ?color, ?thickness",
+			"text": "Creates the lines of a grid.",
+			"params": {
+				"tag": "`String` Unique sprite identifier",
+				"x": "`Float` X position",
+				"y": "`Float` Y position",
+				"cellWidth": "`Float` Width of a cell",
+				"cellHeight": "`Float` Height of a cell",
+				"columns": "`Int` Cells sideways",
+				"rows": "`Int` Cells up and down",
+				"color": "`String` Color of the lines (default 'FFFFFF')",
+				"thickness": "`Float` Thickness of the lines (default 1)"
+			},
+			"example": "makeLuaGrid('grid', 0, 0, 80, 80, 16, 9, '444444')\naddLuaSprite('grid')"
+		},
+		"makeLuaBar": {
+			"args": "tag, ?x, ?y, ?width, ?height, ?emptyColor, ?fillColor, ?direction, ?min, ?max",
+			"text": "Creates a bar of two colors.",
+			"params": {
+				"tag": "`String` Unique sprite identifier",
+				"x": "`Float` X position (default 0)",
+				"y": "`Float` Y position (default 0)",
+				"width": "`Int` Width (default 100)",
+				"height": "`Int` Height (default 10)",
+				"emptyColor": "`String` Color behind it (default '000000')",
+				"fillColor": "`String` Color of the full part (default 'FFFFFF')",
+				"direction": "`String` Where it fills to (default 'left_to_right')",
+				"min": "`Float` Value when it's empty (default 0)",
+				"max": "`Float` Value when it's full (default 100)"
+			},
+			"example": "makeLuaBar('stamina', 50, 650, 300, 16, '222222', '00FF88')\nsetObjectCamera('stamina', 'hud')\naddLuaSprite('stamina')\nsetProperty('stamina.value', 40)"
+		},
+		"makeLuaImageBar": {
+			"args": "tag, x, y, emptyImage, fillImage, ?direction, ?min, ?max",
+			"text": "Creates a bar of two images.",
+			"params": {
+				"tag": "`String` Unique sprite identifier",
+				"x": "`Float` X position",
+				"y": "`Float` Y position",
+				"emptyImage": "`String` Image behind it (no extension)",
+				"fillImage": "`String` Image of the full part, the bar gets its size",
+				"direction": "`String` Where it fills to (default 'left_to_right')",
+				"min": "`Float` Value when it's empty (default 0)",
+				"max": "`Float` Value when it's full (default 100)"
+			},
+			"example": "makeLuaImageBar('fuel', 50, 600, 'fuelEmpty', 'fuelFull', 'bottom_to_top')\naddLuaSprite('fuel')"
+		},
+		"makeLuaEmitter": {
+			"args": "tag, ?x, ?y, ?image, ?quantity, ?color",
+			"text": "Creates an emitter for particles.",
+			"params": {
+				"tag": "`String` Unique identifier",
+				"x": "`Float` X position (default 0)",
+				"y": "`Float` Y position (default 0)",
+				"image": "`String` Image of the particles (no extension). Squares of 4x4 if left out (optional)",
+				"quantity": "`Int` How many can be there at once (default 50)",
+				"color": "`String` Color of the squares (default 'FFFFFF')"
+			},
+			"example": "makeLuaEmitter('snow', 0, -20, 'snowflake', 200)\nsetProperty('snow.width', 1280)\nsetProperty('snow.launchAngle.min', 80)\nsetProperty('snow.launchAngle.max', 100)\nsetProperty('snow.lifespan.min', 8)\nsetProperty('snow.lifespan.max', 8)\nsetObjectCamera('snow', 'other')\naddLuaSprite('snow', true)\nstartLuaEmitter('snow', false, 0.05)"
+		},
+		"startLuaEmitter": {
+			"args": "tag, ?explode, ?frequency, ?quantity",
+			"text": "Starts to throw out particles.",
+			"params": {
+				"tag": "`String` Tag of the emitter",
+				"explode": "`Bool` Whether all of them come out at once (default false)",
+				"frequency": "`Float` Seconds between two particles (default 0.1)",
+				"quantity": "`Int` How many come out, `0` for no end (or all of them at once) (default 0)"
+			},
+			"returns": "Bool — whether the emitter exists",
+			"example": "startLuaEmitter('sparks', true, 0, 20)"
+		},
+		"stopLuaEmitter": {
+			"args": "tag",
+			"text": "Stops new particles. The ones that are out stay until their time is over.",
+			"params": {
+				"tag": "`String` Tag of the emitter"
+			},
+			"returns": "Bool — whether the emitter exists",
+			"example": "stopLuaEmitter('snow')"
+		},
+		"makeLuaCanvas": {
+			"args": "tag, ?x, ?y, ?width, ?height",
+			"text": "Creates a canvas.",
+			"params": {
+				"tag": "`String` Unique sprite identifier",
+				"x": "`Float` X position (default 0)",
+				"y": "`Float` Y position (default 0)",
+				"width": "`Int` Width (default 100)",
+				"height": "`Int` Height (default 100)"
+			},
+			"example": "makeLuaCanvas('map', 1000, 20, 256, 144)\nsetObjectCamera('map', 'hud')\ncanvasRect('map', 0, 0, 256, 144, '222222', 12)\ncanvasCircle('map', 128, 72, 6, 'FF0000')\naddLuaSprite('map')"
+		},
+		"clearCanvas": {
+			"args": "tag",
+			"text": "Removes everything that was drawn.",
+			"params": {
+				"tag": "`String` Tag of the canvas"
+			},
+			"returns": "Bool",
+			"example": "clearCanvas('map')"
+		},
+		"canvasLine": {
+			"args": "tag, x1, y1, x2, y2, ?color, ?thickness",
+			"text": "Draws a line.",
+			"params": {
+				"tag": "`String` Tag of the canvas",
+				"x1": "`Float` Where it starts",
+				"y1": "`Float` Where it starts",
+				"x2": "`Float` Where it ends",
+				"y2": "`Float` Where it ends",
+				"color": "`String` Color hex (default 'FFFFFF')",
+				"thickness": "`Float` Thickness (default 1)"
+			},
+			"returns": "Bool",
+			"example": "canvasLine('map', 0, 0, 256, 144, '00FF00', 2)"
+		},
+		"canvasRect": {
+			"args": "tag, x, y, width, height, ?color, ?corner, ?lineColor, ?thickness",
+			"text": "Draws a rectangle.",
+			"params": {
+				"tag": "`String` Tag of the canvas",
+				"x": "`Float` X position",
+				"y": "`Float` Y position",
+				"width": "`Float` Width",
+				"height": "`Float` Height",
+				"color": "`String` Color hex (default 'FFFFFF')",
+				"corner": "`Float` How round the corners are (default 0)",
+				"lineColor": "`String` Color of an outline (optional)",
+				"thickness": "`Float` Thickness of the outline, `0` for none (default 0)"
+			},
+			"returns": "Bool",
+			"example": "canvasRect('map', 10, 10, 100, 40, '3355FF', 8, 'FFFFFF', 2)"
+		},
+		"canvasCircle": {
+			"args": "tag, x, y, radius, ?color, ?lineColor, ?thickness",
+			"text": "Draws a circle.",
+			"params": {
+				"tag": "`String` Tag of the canvas",
+				"x": "`Float` X position of the middle",
+				"y": "`Float` Y position of the middle",
+				"radius": "`Float` Radius",
+				"color": "`String` Color hex (default 'FFFFFF')",
+				"lineColor": "`String` Color of an outline (optional)",
+				"thickness": "`Float` Thickness of the outline, `0` for none (default 0)"
+			},
+			"returns": "Bool",
+			"example": "canvasCircle('map', 128, 72, 20, 'FFCC00')"
+		},
+		"canvasEllipse": {
+			"args": "tag, x, y, width, height, ?color, ?lineColor, ?thickness",
+			"text": "Draws an ellipse.",
+			"params": {
+				"tag": "`String` Tag of the canvas",
+				"x": "`Float` X position",
+				"y": "`Float` Y position",
+				"width": "`Float` Width",
+				"height": "`Float` Height",
+				"color": "`String` Color hex (default 'FFFFFF')",
+				"lineColor": "`String` Color of an outline (optional)",
+				"thickness": "`Float` Thickness of the outline, `0` for none (default 0)"
+			},
+			"returns": "Bool",
+			"example": "canvasEllipse('map', 20, 40, 80, 30, 'FF66AA')"
+		},
+		"canvasTriangle": {
+			"args": "tag, x, y, height, ?color, ?lineColor, ?thickness",
+			"text": "Draws a triangle that points up.",
+			"params": {
+				"tag": "`String` Tag of the canvas",
+				"x": "`Float` X position",
+				"y": "`Float` Y position",
+				"height": "`Float` Height, all sides are the same",
+				"color": "`String` Color hex (default 'FFFFFF')",
+				"lineColor": "`String` Color of an outline (optional)",
+				"thickness": "`Float` Thickness of the outline, `0` for none (default 0)"
+			},
+			"returns": "Bool",
+			"example": "canvasTriangle('map', 100, 50, 40, 'FFFFFF')"
+		},
+		"canvasPolygon": {
+			"args": "tag, points, ?color, ?lineColor, ?thickness",
+			"text": "Draws any shape.",
+			"params": {
+				"tag": "`String` Tag of the canvas",
+				"points": "`Table` `x1, y1, x2, y2` and so on",
+				"color": "`String` Color hex (default 'FFFFFF')",
+				"lineColor": "`String` Color of an outline (optional)",
+				"thickness": "`Float` Thickness of the outline, `0` for none (default 0)"
+			},
+			"returns": "Bool",
+			"example": "canvasPolygon('map', {0, 0, 60, 20, 40, 80}, 'AA55FF')"
+		},
+		"makeLuaEffectSprite": {
+			"args": "tag, obj, ?hide",
+			"text": "Creates a copy of a sprite, at the same place and on the same camera.",
+			"params": {
+				"tag": "`String` Unique sprite identifier",
+				"obj": "`String` The sprite to copy, like `'dad'`",
+				"hide": "`Bool` Whether to hide the original (default true)"
+			},
+			"returns": "Bool — whether the object exists",
+			"example": "makeLuaEffectSprite('dadFx', 'dad')\naddLuaSprite('dadFx')\naddSpriteEffect('dadFx', 'wave', {strength = 6})"
+		},
+		"addSpriteEffect": {
+			"args": "tag, effect, ?options",
+			"text": "Adds an effect. These are the names, with their options and what those are if left out:\n\n`'wave'`: `strength = 10`, `center = 0.5`, `speed = 3`, `wavelength = 5`\n\n`'glitch'`: `strength = 4`, `size = 1`, `delay = 0.05` (seconds)\n\n`'outline'`: `color = 'FFFFFF'`, `thickness = 1`\n\n`'rainbow'`: `alpha = 1`, `brightness = 1`, `speed = 5`\n\n`'shake'`: `intensity = 5` (pixels), `duration = 0.5` (seconds)\n\n`'trail'`: `length = 10`, `alpha = 0.5`, `delay = 2` (frames)",
+			"params": {
+				"tag": "`String` Tag of the effect sprite",
+				"effect": "`String` One of the names above",
+				"options": "`Table` Settings of the effect (optional)"
+			},
+			"returns": "Bool — `false` when there is no such effect sprite or effect",
+			"example": "addSpriteEffect('dadFx', 'outline', {color = 'FF0000', thickness = 3})\naddSpriteEffect('dadFx', 'glitch')"
+		},
+		"removeSpriteEffects": {
+			"args": "tag",
+			"text": "Removes all effects of it.",
+			"params": {
+				"tag": "`String` Tag of the effect sprite"
+			},
+			"returns": "Bool — whether the effect sprite exists",
+			"example": "removeSpriteEffects('dadFx')"
+		},
 		"setObjectCamera": {
 			"args": "obj, ?camera",
 			"text": "Assigns the sprite to a camera. Sprites default to the game camera.",
@@ -585,6 +954,50 @@
 			},
 			"example": "doTweenColor('recolor', 'box', '00FFAA', 2.5, 'sineInOut')"
 		},
+		"doTweenCircle": {
+			"args": "tag, vars, centerX, centerY, radius, ?angle, ?clockwise, ?duration, ?ease",
+			"text": "Moves an object in a circle, once.",
+			"params": {
+				"tag": "`String` Tween tag",
+				"vars": "`String` Sprite tag",
+				"centerX": "`Float` Middle of the circle",
+				"centerY": "`Float` Middle of the circle",
+				"radius": "`Float` Radius in pixels",
+				"angle": "`Float` Where on the circle it starts, in degrees (default 0)",
+				"clockwise": "`Bool` Which way it goes (default true)",
+				"duration": "`Float` Seconds for one round (default 1)",
+				"ease": "`String` Ease name (default 'linear')"
+			},
+			"returns": "Bool — whether the object exists",
+			"example": "function onCreatePost()\n    doTweenCircle('orbit', 'moon', 600, 300, 150, 0, true, 4)\nend\n\nfunction onTweenCompleted(tag)\n    if tag == 'orbit' then\n        doTweenCircle('orbit', 'moon', 600, 300, 150, 0, true, 4)\n    end\nend"
+		},
+		"doTweenPath": {
+			"args": "tag, vars, points, ?duration, ?ease, ?curved",
+			"text": "Moves an object along several points.",
+			"params": {
+				"tag": "`String` Tween tag",
+				"vars": "`String` Sprite tag",
+				"points": "`Table` `x1, y1, x2, y2` and so on, at least two points",
+				"duration": "`Float` Seconds for the whole path (default 1)",
+				"ease": "`String` Ease name (default 'linear')",
+				"curved": "`Bool` Whether it goes in curves. The points are then a start, and for every curve a point it bends to and its end (default false)"
+			},
+			"returns": "Bool — `false` without the object, or with a wrong number of points",
+			"example": "doTweenPath('walk', 'cat', {0, 500, 400, 500, 600, 300}, 3)\n-- one curve: start, bends to, end\ndoTweenPath('jump', 'cat', {600, 500, 700, 200, 800, 500}, 0.8, 'linear', true)"
+		},
+		"doTweenShake": {
+			"args": "tag, vars, ?intensity, ?duration, ?axes",
+			"text": "Shakes one sprite. For the whole screen there is `cameraShake`.",
+			"params": {
+				"tag": "`String` Tween tag",
+				"vars": "`String` Sprite tag",
+				"intensity": "`Float` How far, as a part of its size (default 0.05)",
+				"duration": "`Float` Seconds (default 1)",
+				"axes": "`String` `'x'`, `'y'` or `'xy'` (default 'xy')"
+			},
+			"returns": "Bool — whether the object exists",
+			"example": "doTweenShake('hit', 'dad', 0.03, 0.4, 'x')"
+		},
 		"cancelTween": {
 			"args": "tag",
 			"text": "Cancels an active tween by its tag.",
@@ -592,6 +1005,27 @@
 				"tag": "`String` Tween tag to cancel"
 			},
 			"example": "cancelTween('spin')"
+		},
+		"flickerObject": {
+			"args": "obj, ?duration, ?interval, ?endVisible",
+			"text": "Shows and hides an object quickly.",
+			"params": {
+				"obj": "`String` Sprite tag",
+				"duration": "`Float` Seconds, `0` for no end (default 1)",
+				"interval": "`Float` Seconds between showing and hiding (default 0.04)",
+				"endVisible": "`Bool` Whether it can be seen at the end (default true)"
+			},
+			"returns": "Bool — whether the object exists",
+			"example": "flickerObject('boyfriend', 1, 0.06)"
+		},
+		"stopFlicker": {
+			"args": "obj",
+			"text": "Stops the flickering of an object.",
+			"params": {
+				"obj": "`String` Sprite tag"
+			},
+			"returns": "Bool — whether the object exists",
+			"example": "stopFlicker('boyfriend')"
 		},
 		"noteTweenX": {
 			"args": "tag, note, value, duration, ease",
@@ -1037,6 +1471,39 @@
 			"returns": "Float",
 			"example": "local dy = gamepadAnalogY(0)      -- left stick Y\nlocal ry = gamepadAnalogY(0, false) -- right stick Y"
 		},
+		"gamepadRumble": {
+			"args": "id, low, high, ?duration",
+			"text": "Rumbles a gamepad. To vibrate whatever the player plays with, use `vibrate`.",
+			"params": {
+				"id": "`Int` Gamepad ID",
+				"low": "`Float` Strength of the deep, left motor, 0 to 1",
+				"high": "`Float` Strength of the light, right motor, 0 to 1",
+				"duration": "`Int` Milliseconds (default 200)"
+			},
+			"returns": "Bool — whether the gamepad can do it",
+			"example": "gamepadRumble(0, 1, 0.5, 300)"
+		},
+		"gamepadRumbleTriggers": {
+			"args": "id, left, right, ?duration",
+			"text": "Rumbles the triggers, which only a few gamepads have.",
+			"params": {
+				"id": "`Int` Gamepad ID",
+				"left": "`Float` Strength of the left trigger, 0 to 1",
+				"right": "`Float` Strength of the right trigger, 0 to 1",
+				"duration": "`Int` Milliseconds (default 200)"
+			},
+			"returns": "Bool — whether the gamepad can do it",
+			"example": "gamepadRumbleTriggers(0, 0, 1)"
+		},
+		"setGamepadLight": {
+			"args": "?color",
+			"text": "Changes the light of the gamepad, until the next state.",
+			"params": {
+				"color": "`String` Color hex. Follows the game again if left out (optional)"
+			},
+			"returns": "Bool — whether this version of the game can do it",
+			"example": "setGamepadLight('FF0000')"
+		},
 		"startCountdown": {
 			"args": "",
 			"text": "Starts the countdown before the song begins. Usually called from `onCreate` or after a pre-song cutscene finishes.",
@@ -1452,6 +1919,45 @@
 				"doPause": "`Bool` Briefly pause and replay so the change applies cleanly (default false)"
 			},
 			"example": "setSoundPitch('sfx_confirm', 1.5, true)"
+		},
+		"getSoundPan": {
+			"args": "?tag",
+			"text": "Returns which side a sound comes from.",
+			"params": {
+				"tag": "`String` Tag of the sound, or `nil` for the music (optional)"
+			},
+			"returns": "Float — `-1` is left, `1` is right",
+			"example": "local pan = getSoundPan('siren')"
+		},
+		"setSoundPan": {
+			"args": "tag, value",
+			"text": "Moves a sound to the left or right.",
+			"params": {
+				"tag": "`String` Tag of the sound, or `nil` for the music",
+				"value": "`Float` `-1` is left, `0` the middle, `1` right"
+			},
+			"returns": "Bool — whether the sound exists",
+			"example": "playSound('siren', 1, 'siren')\nsetSoundPan('siren', -1)"
+		},
+		"setSoundLoop": {
+			"args": "tag, looped",
+			"text": "Whether a sound starts again when it ends.",
+			"params": {
+				"tag": "`String` Tag of the sound, or `nil` for the music",
+				"looped": "`Bool` On or off"
+			},
+			"returns": "Bool — whether the sound exists",
+			"example": "setSoundLoop(nil, false)"
+		},
+		"assignSubtitles": {
+			"args": "key, ?tag",
+			"text": "Shows the subtitles of an `.srt` file in time with a sound.",
+			"params": {
+				"key": "`String` Name of the file: `data/key.srt`",
+				"tag": "`String` Tag of the sound, or `nil` for the music (optional)"
+			},
+			"returns": "Bool — `false` without the sound, outside of songs, or when the player turned subtitles off",
+			"example": "playSound('speech', 1, 'speech')\nassignSubtitles('speech', 'speech')"
 		},
 		"addSoundFilter": {
 			"args": "tag, name, type, ?a, ?b, ?c",
@@ -1964,6 +2470,47 @@
 			"returns": "Bool",
 			"example": "setShaderSampler2D('logo', 'noiseTex', 'shaderTextures/noise')"
 		},
+		"addCameraFilter": {
+			"args": "tag, camera, type, ?options",
+			"text": "Adds a filter to a camera. Its other filters and shaders stay.",
+			"params": {
+				"tag": "`String` Name of the filter, to remove it later. Replaces the one that has it",
+				"camera": "`String` `'game'`, `'hud'`, `'other'` or the tag of your own",
+				"type": "`String` `'blur'`, `'glow'`, `'dropshadow'` or `'colormatrix'`",
+				"options": "`Table` Settings of the filter (optional)"
+			},
+			"returns": "Bool — `false` when the type or its options are wrong",
+			"example": "addCameraFilter('soft', 'game', 'blur', {blurX = 4, blurY = 4})\n-- black and white\naddCameraFilter('gray', 'hud', 'colormatrix', {matrix = {\n    0.3, 0.6, 0.1, 0, 0,\n    0.3, 0.6, 0.1, 0, 0,\n    0.3, 0.6, 0.1, 0, 0,\n    0, 0, 0, 1, 0\n}})"
+		},
+		"removeCameraFilter": {
+			"args": "tag",
+			"text": "Removes a filter from its camera.",
+			"params": {
+				"tag": "`String` Name of the filter"
+			},
+			"returns": "Bool — whether there was one",
+			"example": "removeCameraFilter('soft')"
+		},
+		"setSpriteFilter": {
+			"args": "obj, type, ?options",
+			"text": "Gives a sprite a filter, in place of the one it has. The filter is put on all of its frames once, so do it while loading and not in `onUpdate`.",
+			"params": {
+				"obj": "`String` Sprite tag",
+				"type": "`String` `'blur'`, `'glow'`, `'dropshadow'` or `'colormatrix'`",
+				"options": "`Table` Settings of the filter (optional)"
+			},
+			"returns": "Bool — `false` without the sprite, or when the type or its options are wrong",
+			"example": "setSpriteFilter('logo', 'glow', {color = 'FFCC00', blurX = 16, blurY = 16, strength = 2})"
+		},
+		"removeSpriteFilter": {
+			"args": "obj",
+			"text": "Removes the filter of a sprite.",
+			"params": {
+				"obj": "`String` Sprite tag"
+			},
+			"returns": "Bool — whether it had one",
+			"example": "removeSpriteFilter('logo')"
+		},
 		"getRunningScripts": {
 			"args": "",
 			"text": "Returns a table of the file paths of every currently running Lua script.",
@@ -2441,6 +2988,72 @@
 			"params": {},
 			"returns": "String"
 		},
+		"getDeviceModel": {
+			"args": "",
+			"text": "Model and maker of the device",
+			"params": {},
+			"returns": "String"
+		},
+		"getDeviceVendor": {
+			"args": "",
+			"text": "Model and maker of the device",
+			"params": {},
+			"returns": "String"
+		},
+		"getDeviceFormFactor": {
+			"args": "",
+			"text": "`'DESKTOP'`, `'LAPTOP'`, `'PHONE'`, `'TABLET'`, `'CONSOLE'`, `'HANDHELD'`, `'WATCH'`, `'TV'`, `'HEADSET'`, `'CAR'` or `'UNKNOWN'`",
+			"params": {},
+			"returns": "String"
+		},
+		"getPlatformName": {
+			"args": "",
+			"text": "Name and version of the system",
+			"params": {},
+			"returns": "String"
+		},
+		"getPlatformVersion": {
+			"args": "",
+			"text": "Name and version of the system",
+			"params": {},
+			"returns": "String"
+		},
+		"getSystemLanguage": {
+			"args": "",
+			"text": "Like `'en-US'`, or empty if it isn't known",
+			"params": {},
+			"returns": "String"
+		},
+		"getPreferredLanguages": {
+			"args": "",
+			"text": "All languages of the player, the favorite first",
+			"params": {},
+			"returns": "Table"
+		},
+		"getSystemTheme": {
+			"args": "",
+			"text": "`'light'`, `'dark'` or `'unknown'`",
+			"params": {},
+			"returns": "String"
+		},
+		"isChromebook": {
+			"args": "",
+			"text": "Whether the Android version runs on one of these",
+			"params": {},
+			"returns": "Bool"
+		},
+		"isDeXMode": {
+			"args": "",
+			"text": "Whether the Android version runs on one of these",
+			"params": {},
+			"returns": "Bool"
+		},
+		"isGooglePlayOnPC": {
+			"args": "",
+			"text": "Whether the Android version runs on one of these",
+			"params": {},
+			"returns": "Bool"
+		},
 		"setWindowTitle": {
 			"args": "title",
 			"text": "Changes the title of the window. It stays until something changes it again.",
@@ -2503,6 +3116,42 @@
 				"sharpnesses": "`Table` Sharpness of every part (optional)"
 			},
 			"example": "vibratePattern({0.05, 0.1, 0.05}, {1, 0, 1})"
+		},
+		"vibrateRamp": {
+			"args": "startAmplitude, targetAmplitude, ?duration",
+			"text": "Vibrates more and more (or less), with a strong pulse at the end.",
+			"params": {
+				"startAmplitude": "`Float` Strength at first, 0 to 1",
+				"targetAmplitude": "`Float` Strength at the end",
+				"duration": "`Float` Seconds (default 1)"
+			},
+			"example": "vibrateRamp(0.1, 0.5, 2)"
+		},
+		"getSensorData": {
+			"args": "?type",
+			"text": "Returns how the device is moved. The accelerometer is in m/s² with gravity, the gyroscope in radians per second. The first call turns the sensor on and returns zeros, it goes off with the next state.",
+			"params": {
+				"type": "`String` `'accelerometer'` or `'gyroscope'` (default 'accelerometer')"
+			},
+			"returns": "{x, y, z}, or `nil` without that sensor",
+			"example": "function onUpdate()\n    local tilt = getSensorData()\n    if tilt then\n        setProperty('ball.x', 600 + tilt[1] * 40)\n    end\nend"
+		},
+		"setScreenTimeout": {
+			"args": "allow",
+			"text": "Whether the screen may turn off by itself. It goes back to what it was with the next state.",
+			"params": {
+				"allow": "`Bool` `false` keeps the screen on"
+			},
+			"example": "setScreenTimeout(false)"
+		},
+		"openURL": {
+			"args": "url",
+			"text": "Opens a web page in the browser.",
+			"params": {
+				"url": "`String` A page that starts with `http://` or `https://`"
+			},
+			"returns": "Bool — `false` for anything else",
+			"example": "openURL('https://example.com')"
 		},
 		"setClipboard": {
 			"args": "text",
@@ -3013,6 +3662,26 @@
 			"types": "Int, Int",
 			"text": "The window was resized."
 		},
+		"onGestureStart": {
+			"args": "type, x, y, magnification, rotation, panX, panY",
+			"types": "String, Float…",
+			"text": "A trackpad gesture started. Only on Mac."
+		},
+		"onGestureMove": {
+			"args": "…",
+			"types": "The same",
+			"text": "It goes on."
+		},
+		"onGestureEnd": {
+			"args": "…",
+			"types": "The same",
+			"text": "It ended."
+		},
+		"onGestureCancel": {
+			"args": "…",
+			"types": "The same",
+			"text": "The system stopped it."
+		},
 		"onStepHit": {
 			"args": "",
 			"text": "Every step (a quarter of a beat)."
@@ -3295,6 +3964,30 @@
 		}
 	},
 	"variables": {
+		"width": {
+			"text": "Size of the area the particles start in"
+		},
+		"height": {
+			"text": "Size of the area the particles start in"
+		},
+		"min": {
+			"text": "Where they fly to, in degrees. `-90` is up"
+		},
+		"max": {
+			"text": "Where they fly to, in degrees. `-90` is up"
+		},
+		"alpha": {
+			"text": "Opacity and rotation, with `start` and `end` like `speed`"
+		},
+		"angularVelocity": {
+			"text": "Opacity and rotation, with `start` and `end` like `speed`"
+		},
+		"x": {
+			"text": "Size and gravity, these have an `x` and a `y`"
+		},
+		"y": {
+			"text": "Size and gravity, these have an `x` and a `y`"
+		},
 		"luaDebugMode": {
 			"type": "Bool",
 			"text": "Shows errors on screen"
