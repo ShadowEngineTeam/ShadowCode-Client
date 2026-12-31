@@ -7,6 +7,7 @@ import '@codingame/monaco-vscode-theme-seti-default-extension';
 import 'vscode/localExtensionHost';
 import type { Bridge } from '../bridge/bridge';
 import type { AppInfo } from '../bridge/protocol';
+import { createSecretStorage } from '../github/secrets';
 import { DiskProvider } from '../files/diskProvider';
 import { registerImageViewer } from '../files/imageViewer';
 import { followOutsideChanges } from '../files/outsideChanges';
@@ -35,6 +36,7 @@ export async function openWorkbench(container:HTMLElement, bridge:Bridge, app:Ap
 	await initialize(await createServices(), container, {
 		configurationDefaults: isPhone ? {...defaultSettings, ...phoneSettings} : defaultSettings,
 		productConfiguration: {nameShort: 'Shadow Code', nameLong: 'Shadow Code', extensionsGallery},
+		secretStorageProvider: createSecretStorage(bridge, app),
 		workspaceProvider: {
 			trusted: true,
 			workspace: {folderUri: toFileUri(app.root)},

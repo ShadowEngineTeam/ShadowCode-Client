@@ -6,6 +6,7 @@ import { toFileUri } from '../files/paths';
 import { showAbout } from './about';
 import { isDocument } from './documents';
 import { showExtensions } from './extensionsPage';
+import { showSettings } from './settingsPage';
 import { type RecentFolder, rememberRecent } from './recent';
 
 /**
@@ -59,6 +60,7 @@ export function registerProjects(api:typeof vscode, bridge:Bridge, app:AppInfo):
 	window.shadowCodeOpen = openLast;
 	openLast();
 	api.commands.registerCommand('shadowCode.extensions', () => showExtensions(api));
+	api.commands.registerCommand('shadowCode.settings', () => showSettings(api));
 	api.commands.registerCommand('shadowCode.about', () => showAbout(app));
 	api.commands.registerCommand('shadowCode.openFile', async () =>
 	{

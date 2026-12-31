@@ -6,6 +6,9 @@ import { registerBuild } from './haxe/build';
 import { connectDocuments } from './mobile/documents';
 import { registerScripts } from './scripts/scripts';
 import { registerGameOutput } from './haxe/gameOutput';
+import { registerAccount } from './github/account';
+import { registerGitHubCommands } from './github/commands';
+import { registerSync } from './github/sync';
 import * as haxe from './haxe/language';
 import { isPhone } from './mobile/app';
 import { registerAddFiles } from './files/addFiles';
@@ -76,6 +79,9 @@ async function main():Promise<void>
 	registerAddFiles(api, app);
 	await useSystemDialogs(bridge);
 	await registerVsix(api, bridge, app);
+	await registerAccount(api);
+	await registerSync(api, bridge, app);
+	registerGitHubCommands(api);
 
 	if (!app.hasFolder || app.isDocuments)
 		return;

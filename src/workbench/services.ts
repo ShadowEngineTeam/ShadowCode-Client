@@ -1,4 +1,5 @@
 import log from '@codingame/monaco-vscode-log-service-override';
+import authentication from '@codingame/monaco-vscode-authentication-service-override';
 import configuration from '@codingame/monaco-vscode-configuration-service-override';
 import dialogs from '@codingame/monaco-vscode-dialogs-service-override';
 import environment from '@codingame/monaco-vscode-environment-service-override';
@@ -18,6 +19,7 @@ import output from '@codingame/monaco-vscode-output-service-override';
 import preferences from '@codingame/monaco-vscode-preferences-service-override';
 import quickAccess from '@codingame/monaco-vscode-quickaccess-service-override';
 import search from '@codingame/monaco-vscode-search-service-override';
+import secrets from '@codingame/monaco-vscode-secret-storage-service-override';
 import storage from '@codingame/monaco-vscode-storage-service-override';
 import textmate from '@codingame/monaco-vscode-textmate-service-override';
 import theme from '@codingame/monaco-vscode-theme-service-override';
@@ -34,6 +36,7 @@ export async function createServices():Promise<IEditorOverrideServices>
 
 	return {
 		...log(),
+		...authentication(),
 		...configuration(),
 		...dialogs(),
 		...environment(),
@@ -53,6 +56,7 @@ export async function createServices():Promise<IEditorOverrideServices>
 		...preferences(),
 		...quickAccess(),
 		...search(),
+		...secrets(),
 		...storage({fallbackOverride: defaultLayout, databaseFactories: diskStorage}),
 		...textmate(),
 		...theme(),

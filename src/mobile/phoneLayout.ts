@@ -42,7 +42,7 @@ const MENU:MenuEntry[] = [
 	['output', 'Output', 'workbench.panel.output.focus'],
 	['discard', 'Restore Backup', 'shadowCode.restoreBackup'],
 	['terminal', 'All Commands', 'workbench.action.showCommands'],
-	['settings-gear', 'Settings', 'workbench.action.openSettings'],
+	['settings-gear', 'Settings', 'shadowCode.settings'],
 	['info', 'About', 'shadowCode.about']
 ];
 
