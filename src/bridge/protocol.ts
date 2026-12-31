@@ -1,7 +1,7 @@
 /**
  * Has to match Bridge.PROTOCOL_VERSION in source/bridge/Bridge.hx
  */
-export const PROTOCOL_VERSION:number = 11;
+export const PROTOCOL_VERSION:number = 12;
 
 /**
  * Of Shadow Code, the default of android/app/build.gradle has to match
@@ -125,6 +125,10 @@ export interface Requests
 	 */
 	'fs.allow':{ params:{ path:string }; result:null };
 	/**
+	 * For `documents.asked`. The content of a file is the body.
+	 */
+	'documents.answer':{ params:{ id:number; isFile?:boolean; result?:unknown; error?:{ code:ErrorCode; message:string } }; result:null };
+	/**
 	 * Null when the system has no file dialog. The path is null when nothing was chosen.
 	 */
 	'dialog.choose':{ params:{ save:boolean; path:string }; result:{ path:string | null } | null };
@@ -157,6 +161,10 @@ export type Method = keyof Requests;
  */
 export interface Events
 {
+	/**
+	 * A worker wants a file that only the page can get.
+	 */
+	'documents.asked':{ id:number; method:string; params:object };
 	'fs.changed':FileChange[];
 	'fs.missedChanges':null;
 	'haxe.output':{ id:number; stream:'stdout' | 'stderr' };

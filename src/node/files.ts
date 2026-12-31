@@ -1,72 +1,58 @@
+import type { Bridge } from '../bridge/bridge';
+import type { UnpackedExtension } from '../bridge/protocol';
 import type { SyncRequest } from '../bridge/syncRequest';
 import type { NodeOptions } from './channel';
 import type { ExtensionFiles } from './fileSystem';
 import type { ProgramSettings } from './programs';
 
-type Extension = ProgramSettings['extension'];
-type Entry = { name:string; isFolder:boolean };
-
-/**
- * All of the files, saved once the needed ones are on the disk.
- */
-const INDEX:string = 'files.json';
-
-/**
- * What code can need while it runs. Pictures and such are only downloaded when it asks for them.
- */
-const NEEDED:RegExp = /\.(c?js|json|node|wasm|sh|mp3|wav|ogg|oga|opus|m4a|aac|flac)$/i;
 const DOWNLOADS:number = 12;
 
-const getParent = ({name}:Extension, {userData}:NodeOptions):string => `${userData}/User/storeExtensions/${name}`;
-const getAddress = (address:string, path:string):string => address + path.split('/').map(encodeURIComponent).join('/');
-
 /**
- * Extensions from the store only have an address. Node expects files to be there right away, and one by one that's far too slow, so they are downloaded before it runs.
+ * Extensions from the store are normally used from there. Node ones expect their files to be on the disk, so all of them are downloaded.
+ *
+ * @param address Where the store has the files.
+ * @param name What the folder is called.
  */
-export async function downloadExtension(extension:Extension, options:NodeOptions, request:SyncRequest):Promise<void>
+export async function downloadExtension(bridge:Bridge, userData:string, address:string, name:string):Promise<UnpackedExtension>
 {
-	const parent:string = getParent(extension, options);
-	const target:string = `${parent}/${extension.version}`;
-	if (isInstalled(extension) || attempt(() => request('fs.stat', {path: `${target}/${INDEX}`})))
-		return;
-
-	// Older versions, or only a part of this one
-	attempt(() => request('fs.delete', {path: parent, recursive: true, useTrash: false}));
-
-	const found:string[] = [];
+	const folder:string = `${userData}/User/extensions/${name}`;
+	const files:string[] = [];
 	let folders:string[] = [''];
 	while (folders.length > 0)
 	{
-		const lists:string[][] = [];
-		await forEach(folders, async (folder) =>
+		const found:string[] = [];
+		await forEach(folders, async (parent) =>
 		{
-			const names:string[] = await get(getAddress(extension.address, `${folder}/`)).then((response) => response.json());
-			lists.push(names.map((name) => `${folder}/${decodeURIComponent(/([^/]+\/?)$/.exec(name)![1]!)}`));
+			const entries:string[] = await (await get(address, parent)).json();
+			found.push(...entries.map((entry) => parent + decodeURIComponent(/([^/]+\/?)$/.exec(entry)![1]!)));
 		});
-		const paths:string[] = lists.flat();
-		folders = paths.filter((path) => path.endsWith('/')).map((path) => path.slice(0, -1));
-		found.push(...paths.filter((path) => !path.endsWith('/')));
+		if (found.some((path) => /[\\:]|(^|\/)\.\.(\/|$)/.test(path)))
+			throw new Error('It has a file with an invalid path.');
+
+		folders = found.filter((path) => path.endsWith('/'));
+		files.push(...found.filter((path) => !path.endsWith('/') && !path.endsWith('.map')));
 	}
 
-	await forEach(found.filter((path) => NEEDED.test(path)), async (path) =>
+	try
 	{
-		const content:Uint8Array = new Uint8Array(await (await get(getAddress(extension.address, path))).arrayBuffer());
-		write(request, target + path, content);
-	});
-	write(request, `${target}/${INDEX}`, new TextEncoder().encode(JSON.stringify(found)));
+		await forEach([...new Set(files.map((path) => path.slice(0, Math.max(0, path.lastIndexOf('/')))))], async (parent) => void await bridge.request('fs.createFolder', {path: `${folder}/${parent}`}));
+		await forEach(files, async (path) =>
+			void await bridge.request('fs.writeFile', {path: `${folder}/${path}`, create: true, overwrite: true}, new Uint8Array(await (await get(address, path)).arrayBuffer())));
+	}
+	catch (error)
+	{
+		await bridge.request('fs.delete', {path: folder, recursive: true, useTrash: false}).catch(() => {});
+		throw error;
+	}
+
+	return {name, files};
 }
 
-function write(request:SyncRequest, path:string, content:Uint8Array):void
+async function get(address:string, path:string):Promise<Response>
 {
-	request('fs.createFolder', {path: path.slice(0, path.lastIndexOf('/'))});
-	request('fs.writeFile', {path, create: true, overwrite: true}, content);
-}
-
-async function get(address:string):Promise<Response>
-{
-	const response:Response = await fetch(address);
+	const response:Response = await fetch(`${address}/${path.split('/').map(encodeURIComponent).join('/')}`);
 	if (!response.ok)
-		throw new Error(`${address} could not be downloaded (${response.status})`);
+		throw new Error(`${path} could not be downloaded (${response.status}).`);
 
 	return response;
 }
@@ -74,11 +60,34 @@ async function get(address:string):Promise<Response>
 async function forEach<T>(entries:T[], run:(entry:T)=>Promise<void>):Promise<void>
 {
 	const waiting:T[] = [...entries];
-	await Promise.all(Array.from({length: DOWNLOADS}, async () =>
+	const ends:PromiseSettledResult<void>[] = await Promise.allSettled(Array.from({length: DOWNLOADS}, async () =>
 	{
 		while (waiting.length > 0)
-			await run(waiting.shift()!);
+			await run(waiting.shift()!).catch((error) =>
+			{
+				waiting.length = 0;
+				throw error;
+			});
 	}));
+	// Only once nothing runs anymore, so what was written can be removed
+	const failed:PromiseRejectedResult | undefined = ends.find((end) => end.status === 'rejected');
+	if (failed)
+		throw failed.reason;
+}
+
+/**
+ * The installed files, for the worker that runs them.
+ */
+export function createFiles({location}:ProgramSettings['extension'], {userData}:NodeOptions, request:SyncRequest):ExtensionFiles
+{
+	const path:string = decodeURIComponent(new URL(location).pathname).replace(/\/$/, '');
+	const toDisk = (name:string):string => `${userData}/User/extensions${name}`;
+
+	return {
+		path,
+		read: (name) => attempt(() => request('fs.readFile', {path: toDisk(name)})),
+		list: (name) => attempt(() => request('fs.readDir', {path: toDisk(name)}).map((entry) => ({name: entry.name, isFolder: entry.type === 'directory'})))
+	};
 }
 
 function attempt<T>(run:()=>T):T | null
@@ -91,66 +100,4 @@ function attempt<T>(run:()=>T):T | null
 	{
 		return null;
 	}
-}
-
-/**
- * From a .vsix file, these are on the disk already.
- */
-function isInstalled({location}:Extension):boolean
-{
-	return location.startsWith('extension-file:');
-}
-
-export function createFiles(extension:Extension, options:NodeOptions, request:SyncRequest):ExtensionFiles
-{
-	const path:string = decodeURIComponent(new URL(extension.location).pathname).replace(/\/$/, '');
-	const read = (name:string):Uint8Array | null => attempt(() => request('fs.readFile', {path: name}));
-	if (isInstalled(extension))
-	{
-		const toDisk = (name:string):string => `${options.userData}/User/extensions${name}`;
-
-		return {
-			path,
-			read: (name) => read(toDisk(name)),
-			list: (name) => attempt(() => request('fs.readDir', {path: toDisk(name)}).map((entry) => ({name: entry.name, isFolder: entry.type === 'directory'})))
-		};
-	}
-
-	const folder:string = `${getParent(extension, options)}/${extension.version}`;
-	const all:Set<string> = new Set(JSON.parse(new TextDecoder().decode(request('fs.readFile', {path: `${folder}/${INDEX}`}))));
-
-	return {
-		path,
-		read(name)
-		{
-			const own:string = name.slice(path.length);
-
-			return !all.has(own) ? null : NEEDED.test(own) ? read(folder + own) : download(getAddress(extension.address, own));
-		},
-		list(name)
-		{
-			const start:string = `${name.slice(path.length)}/`;
-			const entries:Map<string, Entry> = new Map();
-			for (const file of all)
-			{
-				if (!file.startsWith(start))
-					continue;
-
-				const [entry, ...rest]:string[] = file.slice(start.length).split('/');
-				entries.set(entry!, {name: entry!, isFolder: rest.length > 0});
-			}
-
-			return entries.size > 0 ? [...entries.values()] : null;
-		}
-	};
-}
-
-function download(address:string):Uint8Array | null
-{
-	const http:XMLHttpRequest = new XMLHttpRequest();
-	http.open('GET', address, false);
-	http.responseType = 'arraybuffer';
-	attempt(() => http.send());
-
-	return http.status === 200 ? new Uint8Array(http.response) : null;
 }

@@ -3,7 +3,7 @@ import { ExtHostExtensionService } from '@codingame/monaco-vscode-api/vscode/vs/
 import { createSyncRequest, type SyncRequest } from '../bridge/syncRequest';
 import { CHANNEL, type NodeMessage, type NodeOptions } from './channel';
 import type { SoundPlayer } from './children';
-import { createFiles, downloadExtension } from './files';
+import { createFiles } from './files';
 import type { ExtensionFiles } from './fileSystem';
 import { createModules, type NodeModules } from './modules';
 import { createLoader } from './packages';
@@ -14,12 +14,10 @@ interface Description
 	browser?:string;
 	extensionLocation:URI;
 	identifier:{ value:string };
-	version:string;
 }
 
 interface Internals
 {
-	_mainThreadExtensionsProxy:{ $asBrowserUri(uri:URI):Promise<URI> };
 	_fakeModules:{ getModule(name:string, parent:URI):unknown };
 	_getEntryPoint(extension:Description):string | undefined;
 	_loadCommonJSModule(extension:Description | null, module:URI, times:unknown):Promise<unknown>;
@@ -70,21 +68,42 @@ service._loadCommonJSModule = async function(extension, module, times)
 		return loadForWeb.call(this, extension, module, times);
 
 	const settings:NodeOptions = await options;
-	const location:URI = URI.revive(extension.extensionLocation);
-	const main:URI = module.with({path: /\.\w+$/.test(module.path) ? module.path : `${module.path}.js`});
-	const mainAddress:string = URI.revive(await this._mainThreadExtensionsProxy.$asBrowserUri(main)).toString(true);
-	const address:string = mainAddress.slice(0, mainAddress.length - (main.path.length - location.path.replace(/\/$/, '').length));
+	const own = {location: URI.revive(extension.extensionLocation).toString(true), name: extension.identifier.value};
+	const notice = (text:string):void => channel.postMessage({type: 'notice', extension: own.name, text} satisfies NodeMessage);
+	if (!own.location.startsWith('extension-file:'))
+	{
+		notice('Uninstall it and install it again, its files are missing.');
+		throw new Error(`${own.name} has no files`);
+	}
+
 	const request:SyncRequest = createSyncRequest(settings.requestUrl);
-	const own = {location: location.toString(true), address, name: extension.identifier.value, version: extension.version};
-	await downloadExtension(own, settings, request);
 	const files:ExtensionFiles = createFiles(own, settings, request);
 	const node:NodeModules = createModules({
 		program: {options: settings, extension: own, script: '', args: [], env: {}, folder: settings.root},
 		request, files,
 		sounds: player,
-		notice: (text) => channel.postMessage({type: 'notice', extension: own.name, text} satisfies NodeMessage),
+		notice,
 		log: (text) => console.log(`[${own.name}] ${text}`)
 	});
 
-	return createLoader(files, node, (name) => this._fakeModules.getModule(name, module))(module.path);
+	return createLoader(files, node, (name) => name === 'vscode' ? addOwnFiles(this._fakeModules.getModule(name, module) as object, module, files.path) : this._fakeModules.getModule(name, module))(module.path);
 };
+
+/**
+ * Extensions make addresses of their own files from the path, and the pages that they show can only use those with the right scheme.
+ */
+function addOwnFiles(api:object, module:URI, path:string):object
+{
+	return {
+		...api,
+		Uri: new Proxy(URI, {
+			get(target, name)
+			{
+				if (name !== 'file')
+					return Reflect.get(target, name);
+
+				return (file:string) => file === path || file.startsWith(`${path}/`) ? module.with({path: file}) : URI.file(file);
+			}
+		})
+	};
+}

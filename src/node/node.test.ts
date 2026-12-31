@@ -11,7 +11,7 @@ vi.stubGlobal('self', globalThis);
 const {createModules} = await import('./modules');
 const {createLoader} = await import('./packages');
 const {readCommand} = await import('./commands');
-const {createFiles, downloadExtension} = await import('./files');
+const {downloadExtension} = await import('./files');
 
 const encode = (text:string):Uint8Array => new TextEncoder().encode(text);
 
@@ -31,7 +31,7 @@ function run(contents:Record<string, string>, onRequest:(method:string, params:a
 	const notices:string[] = [];
 	const ends:(()=>void)[] = [];
 	const node = createModules({
-		program: {options: {requestUrl: '', platform: 'Linux', root: '/mod', userData: '/data'}, extension: {location: '', address: '', name: 'test', version: '1.0.0'}, script: '', args: [], env: {}, folder: '/mod'},
+		program: {options: {requestUrl: '', platform: 'Linux', root: '/mod', userData: '/data'}, extension: {location: '', name: 'test'}, script: '', args: [], env: {}, folder: '/mod'},
 		request: onRequest as never,
 		files,
 		sounds: {
@@ -193,36 +193,29 @@ test('connections fail, and the user is told', async () =>
 	expect(notices).toHaveLength(1);
 });
 
-test('files of the store are downloaded once', async () =>
+test('files of the store are downloaded', async () =>
 {
 	const start:string = 'https://store/unpkg/a/b/1/extension';
-	const store:Record<string, string> = {'/': JSON.stringify(['out/', 'package.json', 'a%20b.mp3', 'read.md'].map((name) => `${start}/${name}`)), '/out/': JSON.stringify([`${start}/out/main.js`]), '/package.json': '{}', '/a%20b.mp3': 'faah', '/out/main.js': '1'};
-	const asked:string[] = [];
+	const store:Record<string, string> = {'/': JSON.stringify(['out/', 'package.json', 'a%20b.mp3', 'x.map'].map((name) => `${start}/${name}`)), '/out/': JSON.stringify([`${start}/out/main.js`]), '/package.json': '{}', '/a%20b.mp3': 'faah', '/out/main.js': '1'};
 	const {fetch} = globalThis;
-	vi.stubGlobal('fetch', async (address:string) =>
-	{
-		asked.push(address.slice(start.length));
-
-		return new Response(store[address.slice(start.length)]);
-	});
-	const disk:Record<string, Uint8Array> = {};
-	const request = ((method:string, {path}:{ path:string }, body?:Uint8Array) =>
+	vi.stubGlobal('fetch', async (address:string) => new Response(store[address.slice(start.length)] ?? null, {status: store[address.slice(start.length)] === undefined ? 404 : 200}));
+	const disk:Record<string, string> = {};
+	const bridge = {async request(method:string, {path}:{ path:string }, body?:Uint8Array)
 	{
 		if (method === 'fs.writeFile')
-			disk[path] = body!;
-		else if (method !== 'fs.createFolder' && !disk[path])
-			throw new Error('missing');
+			disk[path] = new TextDecoder().decode(body);
+		else if (method === 'fs.delete')
+			Object.keys(disk).forEach((name) => delete disk[name]);
+	}} as never;
+	const {files} = await downloadExtension(bridge, '/data', start, 'a.b-1');
+	expect(files.sort()).toEqual(['a b.mp3', 'out/main.js', 'package.json']);
+	expect(disk).toEqual({'/data/User/extensions/a.b-1/a b.mp3': 'faah', '/data/User/extensions/a.b-1/out/main.js': '1', '/data/User/extensions/a.b-1/package.json': '{}'});
 
-		return disk[path];
-	}) as never;
-	const extension = {location: start, address: start, name: 'a.b', version: '1'};
-	const options = {requestUrl: '', platform: 'Linux', root: '/mod', userData: '/data'};
-	await downloadExtension(extension, options, request);
-	const files = createFiles(extension, options, request);
-	expect([files.path, new TextDecoder().decode(files.read(`${files.path}/a b.mp3`)!), files.read(`${files.path}/out`), files.list(files.path)]).toEqual(['/unpkg/a/b/1/extension', 'faah', null, [{name: 'package.json', isFolder: false}, {name: 'a b.mp3', isFolder: false}, {name: 'read.md', isFolder: false}, {name: 'out', isFolder: true}]]);
-	expect(asked.sort()).toEqual(['/', '/a%20b.mp3', '/out/', '/out/main.js', '/package.json']);
-	await downloadExtension(extension, options, request);
-	expect(asked).toHaveLength(5);
+	delete store['/out/main.js'];
+	await expect(downloadExtension(bridge, '/data', start, 'a.b-1')).rejects.toThrow('404');
+	expect(disk).toEqual({});
+	store['/'] = JSON.stringify([`${start}/..%2Fx`]);
+	await expect(downloadExtension(bridge, '/data', start, 'a.b-1')).rejects.toThrow('invalid');
 	vi.stubGlobal('fetch', fetch);
 });
 

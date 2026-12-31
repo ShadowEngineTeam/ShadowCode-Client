@@ -1,5 +1,5 @@
 import { attachPart, onPartVisibilityChange } from '@codingame/monaco-vscode-views-service-override';
-import { getService, ICommandService, IEditorService } from '@codingame/monaco-vscode-api';
+import { getService, ICommandService, IEditorGroupsService, IEditorService } from '@codingame/monaco-vscode-api';
 import { setPartVisibility } from '@codingame/monaco-vscode-api/service-override/tools/views';
 import { Parts } from '@codingame/monaco-vscode-api/vscode/vs/workbench/services/layout/browser/layoutService';
 import { IViewDescriptorService } from '@codingame/monaco-vscode-api/vscode/vs/workbench/common/views.service';
@@ -17,6 +17,7 @@ import { registerKeys } from './keys';
 import { closePage } from './page';
 import { type RecentFolder, getRecent } from './recent';
 import { isDocument } from './documents';
+import { showNotifications } from './notifications';
 import { getEditor } from './selection';
 import { registerTouch } from './touch';
 
@@ -173,7 +174,8 @@ export async function createPhoneLayout(app:AppInfo, bridge:Bridge):Promise<void
 		file.textContent = opened ?? name;
 		if (welcome)
 			welcome.hidden = editors.activeEditor !== undefined;
-		path.textContent = editors.activeEditor?.resource?.path.replace(`${app.root}/`, '') ?? '';
+		const resource = editors.activeEditor?.resource;
+		path.textContent = resource?.scheme === 'file' ? resource.path.replace(`${app.root}/`, '') : '';
 	};
 	editors.onDidActiveEditorChange(() =>
 	{
@@ -190,6 +192,8 @@ export async function createPhoneLayout(app:AppInfo, bridge:Bridge):Promise<void
 			run('workbench.action.closePanel');
 	});
 	await registerTouch();
+	await showNotifications(layout);
+	await keepOneGroup();
 
 	const themes:IThemeService = await getService(IThemeService);
 	const showColor = (theme:IColorTheme):void =>
@@ -227,6 +231,16 @@ export async function createPhoneLayout(app:AppInfo, bridge:Bridge):Promise<void
 
 		return false;
 	};
+}
+
+/**
+ * There's no room for two next to each other.
+ */
+async function keepOneGroup():Promise<void>
+{
+	const groups:IEditorGroupsService = await getService(IEditorGroupsService);
+	const {mainPart}:IEditorGroupsService = groups;
+	mainPart.addGroup = () => mainPart.activeGroup;
 }
 
 /**

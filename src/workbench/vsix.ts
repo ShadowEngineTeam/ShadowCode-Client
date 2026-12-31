@@ -15,6 +15,7 @@ import type { Bridge } from '../bridge/bridge';
 import type { AppInfo, UnpackedExtension } from '../bridge/protocol';
 import { isPhone, showDone } from '../mobile/app';
 import { allowNodeExtensions } from '../node/extensions';
+import { downloadExtension } from '../node/files';
 import { isIncluded } from './defaults';
 
 const START_TIME:number = 3000;
@@ -93,7 +94,6 @@ export async function chooseTheme(api:typeof vscode, {identifier, manifest}:ILoc
 export async function registerVsix(api:typeof vscode, bridge:Bridge, app:AppInfo):Promise<void>
 {
 	await blockIncluded();
-	await allowNodeExtensions();
 	const extensions:IWorkbenchExtensionManagementService = await getService(IWorkbenchExtensionManagementService);
 
 	const input:HTMLInputElement = document.createElement('input');
@@ -162,6 +162,19 @@ export async function registerVsix(api:typeof vscode, bridge:Bridge, app:AppInfo
 		for (const name of [...registered.keys()])
 			if (name.startsWith(`${identifier.id.toLowerCase()}-`))
 				await remove(name);
+	});
+
+	await allowNodeExtensions(async ({publisher, name, version, identifier}, address) =>
+	{
+		const old:string[] = [...registered.keys()].filter((key) => key.startsWith(`${identifier.id.toLowerCase()}-`));
+		const downloaded:UnpackedExtension = await downloadExtension(bridge, app.userData, address, `${publisher}.${name}-${version}`.toLowerCase());
+		register(downloaded);
+		const extension:ILocalExtension = await extensions.installFromLocation(getLocation(downloaded.name));
+		for (const key of old)
+			if (key !== downloaded.name)
+				await remove(key);
+
+		return extension;
 	});
 
 	api.commands.registerCommand('shadowCode.installVsix', () => input.click());

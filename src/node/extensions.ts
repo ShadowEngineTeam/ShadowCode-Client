@@ -1,4 +1,6 @@
 import { getService, IExtensionGalleryService, INotificationService } from '@codingame/monaco-vscode-api';
+import type { IGalleryExtension, ILocalExtension } from '@codingame/monaco-vscode-api/vscode/vs/platform/extensionManagement/common/extensionManagement';
+import { IWorkbenchExtensionManagementService } from '@codingame/monaco-vscode-api/vscode/vs/workbench/services/extensionManagement/common/extensionManagement.service';
 import type { IExtensionManifest } from '@codingame/monaco-vscode-api/vscode/vs/platform/extensions/common/extensions';
 import { ExtensionManifestPropertiesService } from '@codingame/monaco-vscode-api/vscode/vs/workbench/services/extensions/common/extensionManifestPropertiesService';
 import type { Bridge } from '../bridge/bridge';
@@ -22,7 +24,6 @@ export function prepareNodeExtensions(bridge:Bridge, app:AppInfo):void
 
 	const properties:ExtensionManifestPropertiesService = ExtensionManifestPropertiesService.prototype;
 	const {canExecuteOnWeb, getExtensionKind}:ExtensionManifestPropertiesService = properties;
-	const isForNode = ({main, browser}:IExtensionManifest):boolean => main !== undefined && browser === undefined;
 	properties.canExecuteOnWeb = function(manifest)
 	{
 		return isForNode(manifest) || canExecuteOnWeb.call(this, manifest);
@@ -36,7 +37,7 @@ export function prepareNodeExtensions(bridge:Bridge, app:AppInfo):void
 /**
  * The store only offers the ones that say they are for the web.
  */
-export async function allowNodeExtensions():Promise<void>
+export async function allowNodeExtensions(install:(extension:IGalleryExtension, address:string)=>Promise<ILocalExtension>):Promise<void>
 {
 	// The store says which ones are for the web, all of the checks for that use this
 	const gallery = await getService(IExtensionGalleryService) as unknown as Record<string, (...args:unknown[])=>Promise<unknown>>;
@@ -56,7 +57,20 @@ export async function allowNodeExtensions():Promise<void>
 
 		return found;
 	};
+
+	const management:IWorkbenchExtensionManagementService = await getService(IWorkbenchExtensionManagementService);
+	// What was read from the service itself can't be replaced anymore
+	const {installFromGallery}:IWorkbenchExtensionManagementService = Object.getPrototypeOf(management);
+	management.installFromGallery = async (extension, ...rest) =>
+	{
+		const address:string = `https://open-vsx.org/vscode/unpkg/${extension.publisher}/${extension.name}/${extension.version}/extension`;
+		const manifest:IExtensionManifest | null = await fetch(`${address}/package.json`).then((response) => response.ok ? response.json() : null, () => null);
+
+		return manifest && isForNode(manifest) ? await install(extension, address) : await installFromGallery.call(management, extension, ...rest);
+	};
 }
+
+const isForNode = ({main, browser}:IExtensionManifest):boolean => main !== undefined && browser === undefined;
 
 /**
  * Not the ones with programs for one system in them.
@@ -143,10 +157,11 @@ const shown:Set<string> = new Set();
  */
 async function showNotice(extension:string, text:string):Promise<void>
 {
-	const notice:string = `${extension}: ${text}`;
-	if (shown.has(notice))
+	// One about programs is enough, some try a lot of them
+	const kind:string = extension + text.replace(/"[^"]*"/, '');
+	if (shown.has(kind))
 		return;
 
-	shown.add(notice);
-	(await getService(INotificationService)).warn(notice);
+	shown.add(kind);
+	(await getService(INotificationService)).warn(`${extension}: ${text}`);
 }

@@ -6,7 +6,7 @@
 	--page: var(--vscode-editor-background, #1f1f1f); --bar: var(--vscode-sideBar-background, #181818); --line: var(--vscode-panel-border, #2b2b2b);
 	--text: var(--vscode-foreground, #cccccc); --title: var(--vscode-sideBarTitle-foreground, var(--text)); --float: color-mix(in srgb, var(--page) 92%, var(--text));
 	--accent: var(--vscode-button-background, #0078d4); --accent-text: var(--vscode-button-foreground, #ffffff); --soft-line: color-mix(in srgb, var(--page) 85%, var(--text)); --press: rgba(128, 128, 128, 0.25);
-	position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--page); color: var(--text);
+	position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--page); color: var(--text);
 	font: 15px system-ui, sans-serif; user-select: none; -webkit-tap-highlight-color: transparent;
 }
 
@@ -33,6 +33,8 @@
 @keyframes phone-progress { from { left: -35%; } to { left: 100%; } }
 
 .phone-editor { position: relative; flex: 1; min-height: 0; }
+/* Pages of extensions, they are outside of the editor. Fixed would make the layout one thing that's all above or below them. */
+.phone .monaco-workbench > div:has(> .webview-overlay-content) { z-index: 1; }
 .phone-editor > *, .phone-panel-content, .phone-drawer-content { position: relative; overflow: hidden; }
 .phone-editor > .part { height: 100%; }
 /* The editor keeps room for the title of the files and the filter of the panel, which are hidden */
@@ -148,6 +150,18 @@
 
 .phone-message { position: fixed; bottom: 110px; left: 50%; z-index: 45; width: max-content; max-width: 85%; box-sizing: border-box; padding: 10px 18px; border-radius: 20px; background: var(--float); color: var(--text); font: 14px system-ui, sans-serif; transform: translateX(-50%); }
 
+.phone-notifications { position: absolute; right: 8px; bottom: 58px; left: 8px; z-index: 37; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.phone-notification { display: flex; flex-wrap: wrap; align-items: flex-start; padding: 6px 0 6px 14px; border-radius: 12px; background: var(--float); box-shadow: 0 2px 10px black; pointer-events: auto; }
+.phone-notification > .codicon[class*='codicon-'] { padding: 11px 12px 0 0; font-size: 18px; }
+.phone-notification > .codicon-error { color: var(--vscode-notificationsErrorIcon-foreground, #f14c4c); }
+.phone-notification > .codicon-warning { color: var(--vscode-notificationsWarningIcon-foreground, #cca700); }
+.phone-notification > .codicon-info { color: var(--vscode-notificationsInfoIcon-foreground, #3794ff); }
+.phone-notification-text { flex: 1; min-width: 0; max-height: 30vh; padding: 10px 0; overflow-y: auto; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; user-select: text; }
+.phone-notification-text a { color: var(--vscode-textLink-foreground); }
+.phone-notification > .phone-button { flex: none; width: 46px; height: 42px; }
+.phone-notification-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; width: 100%; padding: 0 12px 6px 0; gap: 8px; }
+.phone-typing .phone-notifications { bottom: 50px; }
+
 .phone-layout [hidden], .phone-shade[hidden], .phone-menu[hidden], .phone-selection[hidden], .phone-handle[hidden] { display: none !important; }
 
 /* Fingers are bigger than a mouse */
@@ -164,9 +178,7 @@
 .phone .monaco-dialog-box .dialog-buttons > .monaco-button { box-sizing: border-box; width: 100% !important; max-width: none !important; min-height: 46px; margin: 0 !important; border-radius: 10px; font-size: 16px !important; }
 /* Android draws its own orange one around it */
 .phone .monaco-button:focus, .phone .quick-input-widget input:focus { outline: 1px solid var(--vscode-focusBorder) !important; }
-.phone .notifications-toasts { bottom: 58px !important; }
-/* They would be on top of the menu, and get the taps for it */
-.phone:has(.phone-shade:not([hidden])) .notifications-toasts { display: none !important; }
+.phone .notifications-toasts { display: none !important; }
 /* Phones have no keys for them */
 .phone .editor-group-watermark .shortcuts { display: none; }
 .phone .monaco-editor .find-widget { right: 4px !important; max-width: calc(100% - 8px) !important; zoom: 1.15; }

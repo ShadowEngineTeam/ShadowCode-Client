@@ -46,6 +46,22 @@ export function connectDocuments(bridge:Bridge, app:AppInfo):AppInfo
 		});
 	};
 
+	bridge.onEvent('documents.asked', async ({id, method, params}, body) =>
+	{
+		try
+		{
+			const result:unknown = await bridge.answerFile!(method, params, body);
+			if (result instanceof Uint8Array)
+				await bridge.request('documents.answer', {id, isFile: true}, result);
+			else
+				await bridge.request('documents.answer', {id, result});
+		}
+		catch (error)
+		{
+			await bridge.request('documents.answer', {id, error: {code: error instanceof BridgeError ? error.code : 'Internal', message: (error as Error).message}});
+		}
+	});
+
 	const [folder]:[string, string] = JSON.parse(phone.getLast());
 
 	return isDocument(folder) ? {...app, root: folder, name: folder.slice(folder.lastIndexOf('/') + 1), hasFolder: true, isDocuments: true} : app;
