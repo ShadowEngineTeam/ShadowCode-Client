@@ -14,7 +14,8 @@
 	display: flex; align-items: center; justify-content: center; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit;
 	touch-action: manipulation;
 }
-.phone-layout button:active { background: var(--press); }
+/* Not :active, that stays when what it does opens the keyboard */
+.phone-layout button.pressed { background: var(--press); }
 .phone-layout button:disabled { opacity: 0.35; }
 /* The editor scrolls by itself, the system would take the finger away from it */
 .phone-layout .monaco-editor .lines-content, .phone-layout .monaco-list, .phone-layout .monaco-scrollable-element { touch-action: none; }
@@ -65,7 +66,7 @@
 /* Visible at once, or nothing in it could get the focus */
 .phone-drawer.open { transform: none; visibility: visible; transition: transform 0.2s; }
 .phone-drawer-header { display: flex; flex: none; align-items: center; box-sizing: border-box; height: 52px; padding-right: 6px; border-bottom: 1px solid var(--line); }
-.phone-drawer-header span { flex: 1; padding-left: 16px; overflow: hidden; font-size: 17px; color: var(--title); text-overflow: ellipsis; white-space: nowrap; }
+.phone-drawer-header > span { flex: 1; padding-left: 16px; overflow: hidden; font-size: 17px; color: var(--title); text-overflow: ellipsis; white-space: nowrap; }
 .phone-drawer-header button { width: 46px; height: 100%; }
 .phone-drawer.other .phone-drawer-header button { display: none; }
 .phone-drawer-content { flex: 1; min-height: 0; }

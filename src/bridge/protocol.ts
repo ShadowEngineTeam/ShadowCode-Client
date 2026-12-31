@@ -1,7 +1,7 @@
 /**
  * Has to match Bridge.PROTOCOL_VERSION in source/bridge/Bridge.hx
  */
-export const PROTOCOL_VERSION:number = 10;
+export const PROTOCOL_VERSION:number = 11;
 
 /**
  * Of Shadow Code, the default of android/app/build.gradle has to match
@@ -120,6 +120,14 @@ export interface Requests
 	'fs.createFolder':{ params:{ path:string }; result:null };
 	'fs.rename':{ params:{ path:string; newPath:string; overwrite:boolean }; result:null };
 	'fs.delete':{ params:{ path:string; recursive:boolean; useTrash:boolean }; result:null };
+	/**
+	 * On phones, for what was chosen in their file dialog.
+	 */
+	'fs.allow':{ params:{ path:string }; result:null };
+	/**
+	 * Null when the system has no file dialog. The path is null when nothing was chosen.
+	 */
+	'dialog.choose':{ params:{ save:boolean; path:string }; result:{ path:string | null } | null };
 	'haxe.run':{ params:{ program:string; args:string[] }; result:RunResult };
 	'haxe.start':{ params:{ id:number; args:string[] }; result:null };
 	'haxe.write':{ params:{ id:number }; result:null };

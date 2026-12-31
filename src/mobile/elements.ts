@@ -17,6 +17,9 @@ export function createButton(parent:HTMLElement, icon:string, name:string, onTap
 	button.addEventListener('pointerdown', (event) => event.preventDefault());
 	button.addEventListener('mousedown', (event) => event.preventDefault());
 	button.addEventListener('click', onTap);
+	button.addEventListener('pointerdown', () => button.classList.add('pressed'));
+	for (const end of ['pointerup', 'pointercancel', 'pointerleave'])
+		button.addEventListener(end, () => button.classList.remove('pressed'));
 
 	return button;
 }

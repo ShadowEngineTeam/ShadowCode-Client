@@ -1,6 +1,7 @@
 import type * as vscode from 'vscode';
 import type { Bridge } from '../bridge/bridge';
 import type { AppInfo } from '../bridge/protocol';
+import { chooseFile, waitForPhone } from '../files/dialogs';
 import { toFileUri } from '../files/paths';
 import { showAbout } from './about';
 import { isDocument } from './documents';
@@ -55,22 +56,13 @@ export function registerProjects(api:typeof vscode, bridge:Bridge, app:AppInfo):
 			open(folder, mod);
 	}
 
-	async function choose(folder:boolean):Promise<string | null>
-	{
-		return await new Promise((resolve) =>
-		{
-			window.shadowCodeChosen = resolve;
-			window.shadowCodeApp?.choose(folder);
-		});
-	}
-
 	window.shadowCodeOpen = openLast;
 	openLast();
 	api.commands.registerCommand('shadowCode.extensions', () => showExtensions(api));
 	api.commands.registerCommand('shadowCode.about', () => showAbout(app));
 	api.commands.registerCommand('shadowCode.openFile', async () =>
 	{
-		const file:string | null = await choose(false);
+		const file:string | null = await chooseFile(bridge, false, '');
 		if (file !== null)
 			await api.commands.executeCommand('vscode.open', toFileUri(file));
 	});
@@ -83,7 +75,7 @@ export function registerProjects(api:typeof vscode, bridge:Bridge, app:AppInfo):
 			return;
 		}
 
-		const folder:string | null = await choose(true);
+		const folder:string | null = await waitForPhone((phone) => phone.choose(true));
 		if (folder !== null)
 			await openFolder(folder);
 	});

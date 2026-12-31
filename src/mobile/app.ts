@@ -30,6 +30,10 @@ export interface PhoneApp
 	 */
 	choose(folder:boolean):void;
 	/**
+	 * The same for where a new file with this name goes.
+	 */
+	saveAs(name:string):void;
+	/**
 	 * For files of other apps, only on Android. Answers with `shadowCodeFile`.
 	 */
 	requestFile?(id:number, method:string, params:string, body:string | null):void;

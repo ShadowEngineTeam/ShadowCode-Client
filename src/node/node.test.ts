@@ -11,11 +11,10 @@ vi.stubGlobal('self', globalThis);
 const {createModules} = await import('./modules');
 const {createLoader} = await import('./packages');
 const {readCommand} = await import('./commands');
-const {findMissing, findOwnFiles} = await import('./support');
 
 const encode = (text:string):Uint8Array => new TextEncoder().encode(text);
 
-function run(contents:Record<string, string>, onRequest:(method:string, params:any)=>unknown = () => { throw Object.assign(new Error('missing'), {code: 'NotFound'}); }):{ exports:any; played:string[]; end:()=>void }
+function run(contents:Record<string, string>, onRequest:(method:string, params:any, body?:Uint8Array)=>unknown = () => { throw Object.assign(new Error('missing'), {code: 'NotFound'}); }):{ exports:any; played:string[]; notices:string[]; end:()=>void }
 {
 	const files = {
 		path: '/ext',
@@ -28,18 +27,26 @@ function run(contents:Record<string, string>, onRequest:(method:string, params:a
 		}
 	};
 	const played:string[] = [];
+	const notices:string[] = [];
 	const ends:(()=>void)[] = [];
-	const node = createModules({requestUrl: '', platform: 'Linux', root: '/mod', userData: '/data'}, onRequest as never, files, {
-		play(sound, onEnd)
-		{
-			played.push(new TextDecoder().decode(sound));
-			ends.push(onEnd);
+	const node = createModules({
+		program: {options: {requestUrl: '', platform: 'Linux', root: '/mod', userData: '/data'}, extension: {location: '', address: '', name: 'test'}, script: '', args: [], env: {}, folder: '/mod'},
+		request: onRequest as never,
+		files,
+		sounds: {
+			play(sound, onEnd)
+			{
+				played.push(new TextDecoder().decode(sound));
+				ends.push(onEnd);
 
-			return onEnd;
-		}
-	}, () => {});
+				return onEnd;
+			}
+		},
+		notice: (text) => notices.push(text),
+		log: () => {}
+	});
 
-	return {exports: createLoader(files, node.require, {process: node.process})('/ext/out/main'), played, end: () => ends.forEach((end) => end())};
+	return {notices, exports: createLoader(files, node)('/ext/out/main'), played, end: () => ends.forEach((end) => end())};
 }
 
 test('an extension with several files plays its sound', async () =>
@@ -78,13 +85,13 @@ test('files', () =>
 		exports.names = fs.readdirSync(__dirname);
 		fs.writeFileSync('b.txt', 'hi');
 		try { fs.writeFileSync(__filename, ''); } catch (error) { exports.error = error.code; }
-		try { require('net'); } catch (error) { exports.net = error.code; }`}, (method, params) =>
+		try { require('nothing'); } catch (error) { exports.missing = error.code; }`}, (method, params) =>
 	{
 		requests.push(`${method} ${params.path}`);
 
 		return method === 'fs.readFile' ? encode('text') : null;
 	});
-	expect(exports).toMatchObject({read: 'text', names: ['main.js'], error: 'EACCES', net: 'MODULE_NOT_FOUND'});
+	expect(exports).toMatchObject({read: 'text', names: ['main.js'], error: 'EACCES', missing: 'MODULE_NOT_FOUND'});
 	expect(requests).toEqual(['fs.readFile /mod/a.txt', 'fs.writeFile /mod/b.txt']);
 });
 
@@ -93,13 +100,94 @@ test('commands', () =>
 	const isFile = (path:string):boolean => path === '/ext/a b.mp3';
 	expect(readCommand(`powershell -c "$p.Open('/ext/a b.mp3'); $p.Play()"`, [], isFile)).toEqual({kind: 'sound', path: '/ext/a b.mp3'});
 	expect(readCommand('aplay "/ext/a b.mp3" || paplay x', [], isFile).kind).toBe('sound');
-	expect(readCommand('which git', [], isFile)).toEqual({kind: 'lookup', exists: false});
+	expect(readCommand('which git', [], isFile)).toEqual({kind: 'answer', code: 1, output: ''});
+	expect(readCommand('node', ['--inspect', '/ext/a b.mp3', 'x'], isFile)).toEqual({kind: 'program', script: '/ext/a b.mp3', args: ['x']});
+	expect(readCommand('node -v', [], isFile)).toMatchObject({output: 'v22.0.0'});
 	expect(readCommand('git', ['status'], isFile)).toEqual({kind: 'unknown', program: 'git'});
 });
 
-test('what is missing', () =>
+test('the same answers as Node', async () =>
 {
-	const code:string = 'require("net"); require(\'node:worker_threads\'); require("fs"); require("./a"); require("stream/promises")';
-	expect(findMissing(code)).toEqual(['net', 'stream/promises', 'worker_threads']);
-	expect(findOwnFiles(code)).toEqual(['./a']);
+	const real = (await import('node:module' as string)).createRequire(import.meta.url);
+	const code:string = `
+		const need = require;
+		const crypto = need('crypto'), zlib = need('zlib'), path = need('path'), url = need('url'), util = need('util'), qs = need('querystring'), stream = need('stream'), net = need('net'), assert = need('assert'), readline = need('readline'), {once} = need('events');
+		const all = {};
+		for (const name of ['md5', 'sha1', 'sha256', 'sha512'])
+			all[name] = [crypto.createHash(name).update('a').update(Buffer.from('é')).digest('hex'), crypto.createHmac(name, 'key').update('x').digest('base64')];
+		all.pbkdf2 = crypto.pbkdf2Sync('p', 's', 10, 20, 'sha256').toString('hex');
+		all.scrypt = crypto.scryptSync('p', 's', 16).toString('hex');
+		all.zip = [zlib.gunzipSync(zlib.gzipSync('hello')).toString(), zlib.inflateSync(zlib.deflateSync('hello')).toString(), zlib.inflateRawSync(zlib.deflateRawSync(Buffer.from('hello'))).toString()];
+		all.urls = ['https://user:pw@a.com:80/b/c?d=1&d=2#e', '/x?y', 'mailto:a@b.c', 'file:///a%20b'].map((text) => { const {href, ...parts} = url.parse(text); return [parts.protocol, parts.host, parts.hostname, parts.port, parts.pathname, parts.search, parts.path, parts.hash]; }).slice(0, 2);
+		all.files = [url.fileURLToPath('file:///a%20b/c'), url.pathToFileURL('/a b#?').href, url.resolve('/a/b', '../c'), url.resolve('http://x.y/a/b', 'c')];
+		all.format = [url.format({protocol: 'http', host: 'a.b', pathname: '/c', query: {d: 1}}), util.format('%s %d %j', 'a', 2, {b: 1}), util.inspect({a: [1, 'b']}), util.isDeepStrictEqual({a: [1]}, {a: [1]})];
+		all.query = [qs.parse('a=1&b=2&a=3').a, qs.stringify({a: [1, 2], b: 'ü'})];
+		all.ip = ['1.2.3.4', '::1', '1.2.3', 'x', '300.1.1.1', 'fe80::1:2'].map(net.isIP);
+		all.asserts = [() => assert.strictEqual(1, 2), () => assert.deepStrictEqual({a: 1}, {a: 1}), () => assert(0)].map((run) => { try { run(); return 'fine'; } catch (error) { return error.code; } });
+		all.promisify = typeof util.promisify(setTimeout);
+		exports.result = (async () => {
+			const parts = [];
+			await stream.promises.pipeline(stream.Readable.from(['a', 'b']), new stream.Transform({transform(part, _, done) { done(null, part.toString().toUpperCase()); }}), async (source) => { for await (const part of source) parts.push(part.toString()); });
+			all.parts = parts;
+			all.lines = [];
+			for await (const line of readline.createInterface({input: stream.Readable.from(['x\\ny', 'z\\n', 'end'])}))
+				all.lines.push(line);
+			const piped = stream.Readable.from([Buffer.from('hello')]).pipe(zlib.createGzip()).pipe(zlib.createGunzip());
+			all.piped = '';
+			for await (const part of piped) all.piped += part;
+			const hash = stream.Readable.from(['abc']).pipe(crypto.createHash('sha1'));
+			all.hash = (await once(hash, 'data'))[0].toString('hex');
+			return JSON.parse(JSON.stringify(all));
+		})();`;
+	const expected:{ result?:Promise<object> } = {};
+	new Function('require', 'exports', 'Buffer', code)(real, expected, real('buffer').Buffer);
+	expect(await run({'/ext/out/main.js': code}).exports.result).toEqual(await expected.result);
+});
+
+test('all of the modules that Node has', async () =>
+{
+	const real:string[] = (await import('node:module' as string)).builtinModules.filter((name:string) => !name.startsWith('_') && !/^(inspector\/|node:|trace_events)/.test(name));
+	const {exports} = run({'/ext/out/main.js': `exports.missing = ${JSON.stringify(real)}.filter((name) => { try { require('node:' + name); } catch { return true; } });`});
+	expect(exports.missing).toEqual([]);
+});
+
+test('open files', () =>
+{
+	const disk:Record<string, Uint8Array> = {'/mod/a': encode('hello')};
+	const {exports} = run({'/ext/out/main.js': `const fs = require('fs');
+		let id = fs.openSync('a', 'r'); const buffer = Buffer.alloc(4);
+		exports.read = [fs.readSync(id, buffer, 0, 4, null), buffer.toString(), fs.readSync(id, buffer), buffer.toString()]; fs.closeSync(id);
+		id = fs.openSync('a', 'a'); fs.writeSync(id, ' you'); fs.closeSync(id);
+		exports.stream = new Promise((resolve) => fs.createReadStream('a', {encoding: 'utf8', start: 1, end: 5}).on('data', resolve));
+		exports.written = new Promise((resolve) => { const out = fs.createWriteStream('b'); out.write('1'); out.end('2'); out.on('finish', () => resolve(fs.readFileSync('b', 'utf8'))); });
+		exports.missing = fs.promises.readFile('x').catch((error) => error.code);`}, (method, {path}, ...[body]) =>
+	{
+		if (method === 'fs.writeFile')
+			disk[path] = body as Uint8Array;
+		else if (!disk[path])
+			throw Object.assign(new Error('missing'), {code: 'NotFound'});
+
+		return method === 'fs.readFile' ? disk[path] : {type: 'file', size: disk[path]!.length, mtime: 0};
+	});
+	expect(exports.read).toEqual([4, 'hell', 1, 'oell']);
+
+	return Promise.all([exports.stream, exports.written, exports.missing]).then((found) => expect(found).toEqual(['ello ', '12', 'ENOENT']));
+});
+
+test('packages with exports, and imports of modules of Node', async () =>
+{
+	const {exports} = run({
+		'/ext/out/main.js': `exports.names = [require('@a/b'), require('@a/b/part'), require('@a/b/deep/x')]; exports.os = import('node:os').then((os) => typeof os.default.tmpdir); exports.main = require.main === module; exports.made = require('module').createRequire(__filename)('./other');`,
+		'/ext/out/other.js': 'module.exports = 5;',
+		'/ext/node_modules/@a/b/package.json': JSON.stringify({exports: {'.': {import: './no.mjs', require: './yes.cjs'}, './part': './p.js', './deep/*': {node: './d/*.js'}}}),
+		'/ext/node_modules/@a/b/yes.cjs': 'module.exports = 1;', '/ext/node_modules/@a/b/p.js': 'module.exports = 2;', '/ext/node_modules/@a/b/d/x.js': 'module.exports = 3;'
+	});
+	expect([exports.names, await exports.os, exports.main, exports.made]).toEqual([[1, 2, 3], 'function', true, 5]);
+});
+
+test('connections fail, and the user is told', async () =>
+{
+	const {exports, notices} = run({'/ext/out/main.js': `exports.failed = new Promise((resolve) => require('net').connect(80).on('error', (error) => resolve(error.code)));`});
+	expect(await exports.failed).toBe('EACCES');
+	expect(notices).toHaveLength(1);
 });

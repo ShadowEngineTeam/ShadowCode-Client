@@ -16,4 +16,8 @@ export type NodeMessage =
 	| { type:'options'; options:NodeOptions }
 	| { type:'play'; id:string; sound:Uint8Array<ArrayBuffer> }
 	| { type:'stop'; id:string }
-	| { type:'ended'; id:string };
+	| { type:'ended'; id:string }
+	/**
+	 * What an extension can't do.
+	 */
+	| { type:'notice'; extension:string; text:string };

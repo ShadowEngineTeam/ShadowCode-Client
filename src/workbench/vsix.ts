@@ -14,7 +14,7 @@ import type * as vscode from 'vscode';
 import type { Bridge } from '../bridge/bridge';
 import type { AppInfo, UnpackedExtension } from '../bridge/protocol';
 import { isPhone, showDone } from '../mobile/app';
-import { allowNodeExtensions, checkInstalled } from '../node/extensions';
+import { allowNodeExtensions } from '../node/extensions';
 import { isIncluded } from './defaults';
 
 const START_TIME:number = 3000;
@@ -135,7 +135,6 @@ export async function registerVsix(api:typeof vscode, bridge:Bridge, app:AppInfo
 		let extension:ILocalExtension;
 		try
 		{
-			await checkInstalled(getLocation(unpacked.name));
 			extension = await extensions.installFromLocation(getLocation(unpacked.name));
 		}
 		catch (error)

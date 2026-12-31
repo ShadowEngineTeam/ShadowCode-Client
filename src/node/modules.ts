@@ -1,420 +1,711 @@
 import { posix, win32 } from '@codingame/monaco-vscode-api/vscode/vs/base/common/path';
 import { Buffer } from 'buffer/';
+import punycode from 'punycode/';
+import decoder from 'string_decoder/';
+import util from 'util/';
 import type { SyncRequest } from '../bridge/syncRequest';
-import type { FileInfo } from '../bridge/protocol';
-import type { NodeOptions } from './channel';
-import { type Command, readCommand } from './commands';
-import { EventEmitter } from './emitter';
-import { MODULES } from './support';
+import { createChildren, EXECUTABLE, type SoundPlayer, toMessage, VERSION } from './children';
+import { createCompression } from './compression';
+import { createError } from './errors';
+import { createFileSystem, type ExtensionFiles, type FileSystem } from './fileSystem';
+import { createCrypto } from './hashes';
+import type { ProgramSettings } from './programs';
+import stream, { consumers, EventEmitter, web } from './streams';
+import { createWeb } from './web';
 
-type Callback = (error:unknown, ...results:unknown[])=>void;
 type Anything = (...args:any[])=>any;
 
-/**
- * The files of an extension from the store stay there, it only has their address.
- */
-export interface ExtensionFiles
+export interface NodeSettings
 {
+	program:ProgramSettings;
+	request:SyncRequest;
+	files:ExtensionFiles;
+	sounds:SoundPlayer;
+	notice(text:string):void;
+	log(text:string):void;
 	/**
-	 * What the extension thinks its folder is called.
+	 * For programs, extensions themselves don't have a process of their own.
 	 */
-	path:string;
-	/**
-	 * Null when there is no such file.
-	 */
-	read(path:string):Uint8Array | null;
-	list(path:string):{ name:string; isFolder:boolean }[] | null;
+	host?:ProgramHost;
 }
 
-export interface SoundPlayer
+export interface ProgramHost
 {
-	play(sound:Uint8Array, onEnd:()=>void):()=>void;
+	send(message:unknown):void;
+	write(stream:'stdout' | 'stderr', data:Uint8Array):void;
+	exit(code:number):void;
 }
 
 export interface NodeModules
 {
-	process:object;
+	process:any;
+	fs:FileSystem;
+	globals:Record<string, unknown>;
 	require(name:string):unknown;
+	/**
+	 * Set once there is a loader, for createRequire.
+	 */
+	setLoader(createRequire:(path:string)=>unknown):void;
 }
+
+const nothing = ():void => {};
 
 /**
  * Also on Windows, extensions write scripts for PowerShell there to play a sound.
  */
 const getPlatform = (platform:string):string => platform === 'Mac' ? 'darwin' : 'linux';
 
-function createError(code:string, message:string):Error
-{
-	return Object.assign(new Error(`${code}: ${message}`), {code, errno: -2});
-}
-
-function splitCallback(args:any[]):[args:any[], callback:Callback | null]
-{
-	const last:unknown = args.at(-1);
-
-	return typeof last === 'function' ? [args.slice(0, -1), last as Callback] : [args, null];
-}
+const SIGNALS:Record<string, number> = {SIGHUP: 1, SIGINT: 2, SIGQUIT: 3, SIGKILL: 9, SIGTERM: 15};
 
 /**
- * A small part of Node, enough for extensions that only use files or play sounds.
+ * A part of Node for extensions. What needs a real one fails like it does when there's no permission or no program.
  */
-export function createModules(options:NodeOptions, request:SyncRequest, files:ExtensionFiles, sounds:SoundPlayer, log:(message:string)=>void):NodeModules
+export function createModules({program, request, files, sounds, notice, log, host}:NodeSettings):NodeModules
 {
+	const {options}:ProgramSettings = program;
 	const path:typeof posix = options.platform === 'Windows' ? win32 : posix;
 	const temporary:string = `${options.userData}/tmp`;
-	const isOwn = (name:string):boolean => name === files.path || name.startsWith(`${files.path}/`);
-	const toPath = (name:string | URL | Uint8Array):string =>
-	{
-		const text:string = name instanceof URL ? decodeURIComponent(name.pathname) : name instanceof Uint8Array ? Buffer.from(name).toString() : name;
+	const platform:string = getPlatform(options.platform);
+	let folder:string = program.folder;
 
+	function resolve(text:string, from:string = folder):string
+	{
 		// The path of the extension always has /
-		return isOwn(posix.normalize(text.replaceAll('\\', '/'))) ? posix.normalize(text.replaceAll('\\', '/')) : path.resolve(options.root, text);
+		const own:string = posix.normalize(text.replaceAll('\\', '/'));
+		if (own === files.path || own.startsWith(`${files.path}/`))
+			return own.replace(/(.)\/$/, '$1');
+
+		return from.startsWith(files.path) && !path.isAbsolute(text) ? posix.resolve(from, own) : path.resolve(from, text);
+	}
+
+	const fs:FileSystem = createFileSystem(request, files, resolve, stream);
+	const env:Record<string, string> = {HOME: options.userData, USERPROFILE: options.userData, PATH: '/usr/bin', LANG: 'en_US.UTF-8', TMPDIR: temporary, ...program.env};
+	const {childProcess, Thread} = createChildren({
+		options, sounds, notice, env, resolve,
+		extension: program.extension,
+		exists: fs.exists,
+		read: fs.read,
+		getFolder: () => folder
+	}, stream);
+
+	const createOutput = (name:'stdout' | 'stderr', fd:number):any => Object.assign(new stream.Writable({
+		decodeStrings: false,
+		write(part:string | Uint8Array, _:string, done:()=>void)
+		{
+			const data:Buffer = Buffer.from(part as string);
+			if (host)
+				host.write(name, new Uint8Array(data));
+			else
+				log(data.toString().trimEnd());
+			done();
+		}
+	}), {fd, isTTY: false, columns: 80, rows: 24, getColorDepth: () => 1, hasColors: () => false});
+	const hrtime = (before?:[number, number]):[number, number] =>
+	{
+		const now:number = performance.now();
+		const time:[number, number] = [Math.floor(now / 1000), Math.floor(now % 1000 * 1e6)];
+
+		return !before ? time : time[1] < before[1] ? [time[0] - before[0] - 1, time[1] - before[1] + 1e9] : [time[0] - before[0], time[1] - before[1]];
 	};
 
-	/**
-	 * With the errors that Node has.
-	 */
-	function ask<T>(name:string, action:string, run:()=>T):T
-	{
-		try
+	const process:any = Object.assign(new EventEmitter(), {
+		abort: () => process.exit(1),
+		arch: 'arm64',
+		argv: [EXECUTABLE, ...(host ? [program.script, ...program.args] : [])],
+		argv0: 'node',
+		binding: () => ({}),
+		chdir: (name:string) => folder = resolve(name),
+		config: {variables: {}, target_defaults: {}},
+		connected: host !== undefined && !program.thread,
+		constrainedMemory: () => 0,
+		cpuUsage: () => ({user: 0, system: 0}),
+		cwd: () => folder,
+		disconnect: nothing,
+		emitWarning: (warning:unknown) => log(String(warning)),
+		env,
+		execArgv: [],
+		execPath: EXECUTABLE,
+		exit: (code?:number) =>
 		{
-			return run();
-		}
-		catch (error)
+			process.emit('exit', code ?? process.exitCode ?? 0);
+			host?.exit(code ?? process.exitCode ?? 0);
+		},
+		exitCode: undefined,
+		features: {},
+		getBuiltinModule: (name:string) => find(name),
+		getegid: () => 1000, geteuid: () => 1000, getgid: () => 1000, getgroups: () => [], getuid: () => 1000,
+		hrtime: Object.assign(hrtime, {bigint: () => BigInt(Math.floor(performance.now() * 1e6))}),
+		// Used to ask if whoever started it is still there
+		kill: () => true,
+		memoryUsage: Object.assign(() => ({rss: 1e8, heapTotal: 1e8, heapUsed: 5e7, external: 0, arrayBuffers: 0}), {rss: () => 1e8}),
+		nextTick: (run:Anything, ...args:unknown[]) => queueMicrotask(() => run(...args)),
+		pid: Math.floor(Math.random() * 30000) + 1000,
+		platform,
+		ppid: 1,
+		release: {name: 'node'},
+		report: {},
+		resourceUsage: () => ({}),
+		send: host && !program.thread ? (message:unknown, ...all:any[]) =>
 		{
-			const codes:Record<string, string> = {NotFound: 'ENOENT', Exists: 'EEXIST', NotADirectory: 'ENOTDIR', IsADirectory: 'EISDIR', NoPermissions: 'EACCES'};
-			throw createError(codes[(error as { code?:string }).code ?? ''] ?? 'EIO', `${action} '${name}'`);
-		}
-	}
-
-	function stat(name:string):object
-	{
-		const target:string = toPath(name);
-		let info:FileInfo;
-		if (isOwn(target))
-		{
-			const content:Uint8Array | null = files.read(target);
-			if (!content && !files.list(target))
-				throw createError('ENOENT', `no such file or directory, stat '${name}'`);
-			info = {type: content ? 'file' : 'directory', size: content?.length ?? 0, mtime: 0, readonly: true};
-		}
-		else
-			info = ask(name, 'stat', () => request('fs.stat', {path: target}));
-
-		const time:Date = new Date(info.mtime);
-
-		return {
-			size: info.size, mode: 0o644, mtimeMs: info.mtime, ctimeMs: info.mtime, birthtimeMs: info.mtime, mtime: time, ctime: time, birthtime: time,
-			isDirectory: () => info.type === 'directory',
-			isFile: () => info.type === 'file',
-			isSymbolicLink: () => false
-		};
-	}
-
-	function exists(name:string):boolean
-	{
-		try
-		{
-			stat(name);
+			host.send(toMessage(message));
+			const callback:unknown = all.at(-1);
+			if (typeof callback === 'function')
+				queueMicrotask(() => callback(null));
 
 			return true;
-		}
-		catch
-		{
-			return false;
-		}
-	}
-
-	function readFile(name:string, format?:string | { encoding?:string }):unknown
-	{
-		const target:string = toPath(name);
-		const content:Uint8Array | null = isOwn(target) ? files.read(target) : ask(name, 'open', () => request('fs.readFile', {path: target}));
-		if (!content)
-			throw createError('ENOENT', `no such file or directory, open '${name}'`);
-
-		const encoding:string | undefined = typeof format === 'string' ? format : format?.encoding;
-		const buffer:Buffer = Buffer.from(content);
-
-		return encoding ? buffer.toString(encoding as 'utf8') : buffer;
-	}
-
-	function change(name:string, action:string, run:(target:string)=>void):void
-	{
-		const target:string = toPath(name);
-		if (isOwn(target))
-			throw createError('EACCES', `${action} '${name}'`);
-
-		ask(name, action, () => run(target));
-	}
-
-	const writeFile = (name:string, content:string | Uint8Array, format?:string | { encoding?:string }):void =>
-		change(name, 'open', (target) => request('fs.writeFile', {path: target, create: true, overwrite: true}, Buffer.from(content as string, (typeof format === 'string' ? format : format?.encoding ?? 'utf8') as 'utf8')));
-
-	const makeFolder = (name:string):void => change(name, 'mkdir', (target) => request('fs.createFolder', {path: target}));
-	const remove = (name:string, settings?:{ recursive?:boolean; force?:boolean }):void =>
-	{
-		if (settings?.force && !exists(name))
-			return;
-
-		change(name, 'unlink', (target) => request('fs.delete', {path: target, recursive: settings?.recursive ?? false, useTrash: false}));
-	};
-
-	const simple:Record<string, Anything> = {
-		access: (name:string) => void stat(name),
-		appendFile: (name:string, content:string | Uint8Array) => writeFile(name, Buffer.concat([exists(name) ? readFile(name) as Buffer : Buffer.alloc(0), Buffer.from(content as string)])),
-		copyFile: (from:string, to:string) => writeFile(to, readFile(from) as Uint8Array),
-		lstat: stat,
-		mkdir: makeFolder,
-		mkdtemp: (prefix:string) =>
-		{
-			const name:string = prefix + Math.random().toString(36).slice(2, 8);
-			makeFolder(name);
-
-			return name;
-		},
-		readFile,
-		readdir: (name:string, settings?:{ withFileTypes?:boolean }) =>
-		{
-			const target:string = toPath(name);
-			const entries = isOwn(target) ? files.list(target) : ask(name, 'scandir', () => request('fs.readDir', {path: target})).map((entry) => ({name: entry.name, isFolder: entry.type === 'directory'}));
-			if (!entries)
-				throw createError('ENOENT', `no such file or directory, scandir '${name}'`);
-
-			return settings?.withFileTypes
-				? entries.map((entry) => ({name: entry.name, isDirectory: () => entry.isFolder, isFile: () => !entry.isFolder, isSymbolicLink: () => false}))
-				: entries.map((entry) => entry.name);
-		},
-		realpath: (name:string) => name,
-		rename: (from:string, to:string) => change(from, 'rename', (target) => request('fs.rename', {path: target, newPath: toPath(to), overwrite: true})),
-		rm: remove,
-		rmdir: remove,
-		stat,
-		unlink: remove,
-		writeFile
-	};
-	const promises:Record<string, Anything> = {};
-	const fs:Record<string, unknown> = {
-		promises,
-		constants: {F_OK: 0, R_OK: 4, W_OK: 2, X_OK: 1},
-		existsSync: exists,
-		exists: (name:string, callback:(exists:boolean)=>void) => queueMicrotask(() => callback(exists(name))),
-		watch: () => Object.assign(new EventEmitter(), {close: () => {}}),
-		watchFile: () => {},
-		unwatchFile: () => {}
-	};
-	for (const [name, run] of Object.entries(simple))
-	{
-		fs[`${name}Sync`] = run;
-		promises[name] = async (...args:any[]) => run(...args);
-		fs[name] = (...all:any[]) =>
-		{
-			const [args, callback] = splitCallback(all);
-			promises[name]!(...args).then((result:unknown) => callback?.(null, result), (error:unknown) => callback?.(error));
-		};
-	}
+		} : undefined,
+		setUncaughtExceptionCaptureCallback: nothing,
+		stderr: createOutput('stderr', 2),
+		stdin: Object.assign(new stream.Readable({read: nothing}), {fd: 0, isTTY: false, setRawMode: nothing, ref: nothing, unref: nothing}),
+		stdout: createOutput('stdout', 1),
+		title: 'node',
+		umask: () => 0o22,
+		uptime: () => performance.now() / 1000,
+		version: `v${VERSION}`,
+		versions: {node: VERSION, v8: '12.4.254.14', uv: '1.48.0', modules: '127'}
+	});
 
 	/**
-	 * What a started program looks like.
+	 * For everything that connects to somewhere, or waits for connections.
 	 */
-	class Process extends EventEmitter
+	function createMissing(name:string, more:Record<string, unknown> = {}):Record<string, unknown>
 	{
-		public readonly pid:number = Math.floor(Math.random() * 30000) + 1000;
-		public readonly stdout:EventEmitter = new EventEmitter();
-		public readonly stderr:EventEmitter = new EventEmitter();
-		public readonly stdin:object = {write: () => true, end: () => {}, on: () => {}};
-		public exitCode:number | null = null;
-		public killed:boolean = false;
-		private stop:()=>void = () => {};
+		class Socket extends stream.Duplex
+		{
+			public constructor()
+			{
+				super({read: nothing, write: (_:unknown, __:unknown, done:Anything) => done()});
+			}
 
-		public constructor(command:Command)
+			public connect():this
+			{
+				return this.fail();
+			}
+
+			public listen():this
+			{
+				return this.fail();
+			}
+
+			public bind():this
+			{
+				return this.fail();
+			}
+
+			public fail():this
+			{
+				notice('It wanted to make a connection that isn\'t possible here, so a part of it won\'t work.');
+				setTimeout(() => (this as any).emit('error', createError('EACCES', `${name} isn't available in Shadow Code`)));
+
+				return this;
+			}
+
+			public setTimeout():this { return this; }
+
+			public setNoDelay():this { return this; }
+
+			public setKeepAlive():this { return this; }
+
+			public address():object { return {}; }
+
+			public close(done?:Anything):this
+			{
+				done?.();
+
+				return this;
+			}
+
+			public ref():this { return this; }
+
+			public unref():this { return this; }
+		}
+		const start = ():Socket => new Socket().fail();
+
+		return {Socket, Server: Socket, connect: start, createConnection: start, createServer: () => new Socket(), createSocket: () => new Socket(), ...more};
+	}
+
+	const isIPv4 = (text:string):boolean => /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.|$)){4}$/.test(text);
+	const isIPv6 = (text:string):boolean => /^[\da-f:.]*:[\da-f:.]*$/i.test(text) && text.includes(':');
+	const later = (run:Anything):Anything => (...args:any[]) => Promise.resolve().then(() => run(...args));
+	const failLookup = (...all:any[]):void => queueMicrotask(() => all.at(-1)?.(createError('ENOTFOUND', `getaddrinfo ENOTFOUND ${all[0]}`)));
+
+	class AsyncLocalStorage
+	{
+		private value:unknown;
+
+		public static bind = (run:Anything):Anything => run;
+
+		public static snapshot = () => (run:Anything, ...args:unknown[]):unknown => run(...args);
+
+		public run(value:unknown, run:Anything, ...args:unknown[]):unknown
+		{
+			const before:unknown = this.value;
+			this.value = value;
+			const result:any = run(...args);
+			// shortcut: only one runs at a time, two at once need the browsers' AsyncContext
+			if (typeof result?.finally === 'function')
+				return result.finally(() => this.value = before);
+			this.value = before;
+
+			return result;
+		}
+
+		public exit(run:Anything, ...args:unknown[]):unknown
+		{
+			return this.run(undefined, run, ...args);
+		}
+
+		public getStore():unknown
+		{
+			return this.value;
+		}
+
+		public enterWith(value:unknown):void
+		{
+			this.value = value;
+		}
+
+		public disable():void
+		{
+			this.value = undefined;
+		}
+	}
+
+	class AsyncResource
+	{
+		public static bind = (run:Anything):Anything => run;
+
+		public bind(run:Anything):Anything
+		{
+			return run;
+		}
+
+		public runInAsyncScope(run:Anything, self?:unknown, ...args:unknown[]):unknown
+		{
+			return run.apply(self, args);
+		}
+
+		public emitDestroy():this
+		{
+			return this;
+		}
+
+		public asyncId():number
+		{
+			return 1;
+		}
+
+		public triggerAsyncId():number
+		{
+			return 0;
+		}
+	}
+
+	class Channel
+	{
+		private readonly listeners:Set<Anything> = new Set();
+
+		public constructor(public readonly name:string) {}
+
+		public get hasSubscribers():boolean
+		{
+			return this.listeners.size > 0;
+		}
+
+		public subscribe(listener:Anything):void
+		{
+			this.listeners.add(listener);
+		}
+
+		public unsubscribe(listener:Anything):boolean
+		{
+			return this.listeners.delete(listener);
+		}
+
+		public publish(message:unknown):void
+		{
+			this.listeners.forEach((listener) => listener(message, this.name));
+		}
+	}
+	const channels:Map<string, Channel> = new Map();
+	const getChannel = (name:string):Channel => channels.get(name) ?? channels.set(name, new Channel(name)).get(name)!;
+
+	/**
+	 * Reads something line by line.
+	 */
+	class Interface extends EventEmitter
+	{
+		public closed:boolean = false;
+		public line:string = '';
+		private rest:string = '';
+		private readonly waiting:string[] = [];
+
+		public constructor(private readonly settings:{ input?:any; output?:any })
 		{
 			super();
 
-			// After whoever started it added its listeners
-			setTimeout(() =>
+			const input:any = settings.input;
+			input?.on('data', (data:unknown) =>
 			{
-				if (command.kind === 'unknown')
-				{
-					this.emit('error', createError('ENOENT', `spawn ${command.program}`));
-					this.end(-2);
-				}
-				else if (command.kind === 'lookup')
-					this.end(command.exists ? 0 : 1);
-				else if (!this.killed)
-				{
-					this.emit('spawn');
-					this.stop = sounds.play(readFile(command.path) as Uint8Array, () => this.end(0));
-				}
+				const lines:string[] = (this.rest + String(data)).split(/\r?\n/);
+				this.rest = lines.pop()!;
+				lines.forEach((line) => this.emit('line', line));
+			});
+			input?.on('end', () =>
+			{
+				if (this.rest)
+					this.emit('line', this.rest);
+				this.close();
 			});
 		}
 
-		public kill():boolean
+		public question(text:string, ...all:any[]):void
 		{
-			this.killed = true;
-			this.stop();
-			this.end(null);
-
-			return true;
+			this.settings.output?.write(text);
+			this.once('line', all.at(-1));
 		}
 
-		public ref():void {}
-
-		public unref():void {}
-
-		private end(code:number | null):void
+		public close():void
 		{
-			if (this.exitCode !== null)
+			if (this.closed)
 				return;
 
-			this.exitCode = code ?? 143;
-			this.emit('exit', code, code === null ? 'SIGTERM' : null);
-			this.emit('close', code, code === null ? 'SIGTERM' : null);
+			this.closed = true;
+			this.emit('close');
 		}
-	}
 
-	function read(program:string, args:string[]):Command
-	{
-		const command:Command = readCommand(program, args, (name) => exists(name));
-		if (command.kind === 'unknown')
-			log(`The program "${command.program}" can't be started here`);
+		public setPrompt():void {}
 
-		return command;
-	}
+		public prompt():void {}
 
-	function start(program:string, args:string[], callback:Callback | null):Process
-	{
-		const started:Process = new Process(read(program, args));
-		if (callback)
+		public write():void {}
+
+		public pause():this { return this; }
+
+		public resume():this { return this; }
+
+		public async *[Symbol.asyncIterator]():AsyncGenerator<string>
 		{
-			let error:unknown = null;
-			started.on('error', (found) => error = found);
-			started.on('close', (code) => callback(error ?? (code === 0 ? null : Object.assign(new Error(`Command failed: ${program}`), {code, killed: started.killed})), '', ''));
+			let wake:()=>void = nothing;
+			this.on('line', (line) =>
+			{
+				this.waiting.push(line);
+				wake();
+			});
+			this.on('close', () => wake());
+			while (true)
+			{
+				if (this.waiting.length > 0)
+					yield this.waiting.shift()!;
+				else if (this.closed)
+					return;
+				else
+					await new Promise<void>((resolve) => wake = resolve);
+			}
 		}
-
-		return started;
 	}
 
-	function runNow(program:string, args:string[]):{ status:number; error?:Error }
+	const inspect:Anything = util['inspect'];
+	const format:Anything = util['format'];
+	const allUtil:Record<string, unknown> = {
+		...util,
+		TextDecoder, TextEncoder,
+		aborted: (signal:AbortSignal) => new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve())),
+		callbackify: (run:Anything) => (...all:any[]) => void run(...all.slice(0, -1)).then((result:unknown) => all.at(-1)(null, result), all.at(-1)),
+		debuglog: () => Object.assign(nothing, {enabled: false}),
+		debug: () => Object.assign(nothing, {enabled: false}),
+		deprecate: (run:unknown) => run,
+		formatWithOptions: (_:unknown, ...args:unknown[]) => format(...args),
+		getSystemErrorName: () => 'UNKNOWN',
+		isDeepStrictEqual: (a:unknown, b:unknown) => inspect(a, {depth: null}) === inspect(b, {depth: null}),
+		stripVTControlCharacters: (text:string) => text.replace(/\u001b\[[\d;?]*[A-Za-z]/g, ''),
+		styleText: (_:unknown, text:string) => text,
+		toUSVString: (text:string) => text
+	};
+	allUtil['promisify'] = Object.assign((run:any) =>
 	{
-		const command:Command = read(program, args);
-		if (command.kind === 'sound')
-			sounds.play(readFile(command.path) as Uint8Array, () => {});
+		const known:Record<string, any> = childProcess as Record<string, any>;
+		if (run === known['exec'] || run === known['execFile'])
+			return (...args:unknown[]) => new Promise((resolve, reject) => run(...args, (error:any, stdout:unknown, stderr:unknown) => error ? reject(Object.assign(error, {stdout, stderr})) : resolve({stdout, stderr})));
+		if (run === fs.fs['exists'])
+			return async (name:string) => fs.exists(name);
 
-		return command.kind === 'unknown' ? {status: -2, error: createError('ENOENT', `spawnSync ${command.program}`)} : {status: command.kind === 'lookup' && !command.exists ? 1 : 0};
+		return util['promisify'](run);
+	}, util['promisify']);
+
+	const equal = (a:unknown, b:unknown):boolean => Object.is(a, b);
+	const deepEqual = allUtil['isDeepStrictEqual'] as (a:unknown, b:unknown)=>boolean;
+	class AssertionError extends Error
+	{
+		public readonly code:string = 'ERR_ASSERTION';
+		public override readonly name:string = 'AssertionError';
 	}
-
-	function runOrThrow(program:string, args:string[], settings?:{ encoding?:string }):unknown
+	const fail = (message?:unknown):never =>
 	{
-		const {status, error} = runNow(program, args);
-		if (status !== 0)
-			throw error ?? Object.assign(new Error(`Command failed: ${program}`), {status});
-
-		return settings?.encoding ? '' : Buffer.alloc(0);
-	}
-
-	const toArgs = (value:unknown):string[] => Array.isArray(value) ? value.map(String) : [];
-	const events:object = Object.assign(EventEmitter, {EventEmitter, once: (emitter:EventEmitter, name:string) => new Promise((resolve) => emitter.once(name, (...args) => resolve(args)))});
-	const failingRequest = (...all:any[]):EventEmitter =>
+		throw message instanceof Error ? message : new AssertionError(String(message ?? 'Assertion failed'));
+	};
+	const check = (value:unknown, message?:unknown):void =>
 	{
-		const found:EventEmitter = Object.assign(new EventEmitter(), {end: () => {}, write: () => {}, destroy: () => {}, setTimeout: () => {}, setHeader: () => {}});
-		setTimeout(() => found.emit('error', createError('ENOTSUP', `Downloads don't work in extensions here: ${String(all[0]).slice(0, 100)}`)));
+		if (!value)
+			fail(message);
+	};
+	const throws = (run:Anything, ...all:unknown[]):void =>
+	{
+		try
+		{
+			run();
+		}
+		catch
+		{
+			return;
+		}
+		fail(all.at(-1) ?? 'Missing expected exception');
+	};
+	const assert:any = Object.assign(check, {
+		AssertionError, fail, throws, ok: check,
+		equal: (a:unknown, b:unknown, message?:unknown) => check(a == b, message ?? `${inspect(a)} == ${inspect(b)}`),
+		notEqual: (a:unknown, b:unknown, message?:unknown) => check(a != b, message),
+		strictEqual: (a:unknown, b:unknown, message?:unknown) => check(equal(a, b), message ?? `${inspect(a)} !== ${inspect(b)}`),
+		notStrictEqual: (a:unknown, b:unknown, message?:unknown) => check(!equal(a, b), message),
+		deepEqual: (a:unknown, b:unknown, message?:unknown) => check(deepEqual(a, b), message ?? 'Expected values to be deeply equal'),
+		deepStrictEqual: (a:unknown, b:unknown, message?:unknown) => check(deepEqual(a, b), message ?? 'Expected values to be deeply equal'),
+		notDeepStrictEqual: (a:unknown, b:unknown, message?:unknown) => check(!deepEqual(a, b), message),
+		notDeepEqual: (a:unknown, b:unknown, message?:unknown) => check(!deepEqual(a, b), message),
+		doesNotThrow: (run:Anything) => run(),
+		ifError: (value:unknown) => value === null || value === undefined ? undefined : fail(value),
+		match: (text:string, pattern:RegExp, message?:unknown) => check(pattern.test(text), message),
+		rejects: async (run:any) =>
+		{
+			try
+			{
+				await (typeof run === 'function' ? run() : run);
+			}
+			catch
+			{
+				return;
+			}
+			fail('Missing expected rejection');
+		}
+	});
+	assert.strict = assert;
+
+	const parseQuery = (text:string = ''):Record<string, string | string[]> =>
+	{
+		const found:Record<string, string | string[]> = {};
+		for (const [name, value] of new URLSearchParams(text))
+			found[name] = Object.hasOwn(found, name) ? [found[name]!, value].flat() : value;
 
 		return found;
 	};
-
-	const process:object = Object.assign(new EventEmitter(), {
-		arch: 'arm64',
-		argv: ['node'],
-		cwd: () => options.root,
-		env: {HOME: options.userData, USERPROFILE: options.userData, PATH: '', TMPDIR: temporary},
-		exit: () => {},
-		hrtime: Object.assign(() => [Math.floor(performance.now() / 1000), Math.floor(performance.now() % 1000 * 1000000)], {bigint: () => BigInt(Math.floor(performance.now() * 1000000))}),
-		memoryUsage: () => ({rss: 0, heapTotal: 0, heapUsed: 0, external: 0}),
-		nextTick: (run:Anything, ...args:unknown[]) => queueMicrotask(() => run(...args)),
-		pid: 1,
-		platform: getPlatform(options.platform),
-		stderr: {write: (text:string) => log(text)},
-		stdout: {write: (text:string) => log(text)},
-		uptime: () => performance.now() / 1000,
-		version: 'v22.0.0',
-		versions: {node: '22.0.0'}
-	});
-
-	const format = (...args:unknown[]):string => args.map((arg) => typeof arg === 'string' ? arg : JSON.stringify(arg)).join(' ');
-	const assert = (value:unknown, message?:string):void =>
+	const stringifyQuery = (query:Record<string, unknown> = {}):string => Object.entries(query).flatMap(([name, value]) => [value].flat().map((entry) => `${encodeURIComponent(name)}=${encodeURIComponent(String(entry ?? ''))}`)).join('&');
+	const parseURL = (text:string, hasQuery:boolean = false):object =>
 	{
-		if (!value)
-			throw new Error(message ?? 'Assertion failed');
+		const [, protocol = null, slashes, auth = null, host = null, pathname = null, search = null, hash = null] = /^([a-z][\w+.-]*:)?(\/\/)?(?:([^/?#@]*)@)?([^/?#]*)?([^?#]*)(\?[^#]*)?(#.*)?$/i.exec(text) ?? [];
+		// Without // it's all a path
+		const hasHost:boolean = slashes !== undefined;
+		const [, hostname = null, port = null] = hasHost && host ? /^(.*?)(?::(\d+))?$/.exec(host)! : [];
+		const whole:string | null = (hasHost ? pathname || (protocol ? '/' : null) : `${host ?? ''}${pathname ?? ''}`) || null;
+
+		return {protocol, slashes: hasHost || null, auth, host: hasHost ? host : null, port, hostname, hash, search, query: hasQuery ? parseQuery(search?.slice(1)) : search?.slice(1) ?? null, pathname: whole, path: whole || search ? `${whole ?? ''}${search ?? ''}` : null, href: text};
 	};
-	const equal = (a:unknown, b:unknown, message?:string):void => assert(Object.is(a, b), message);
+	const formatURL = (from:any):string => from instanceof URL ? from.href : typeof from === 'string' ? from
+		: `${from.protocol ? `${from.protocol.replace(/:?$/, ':')}` : ''}${from.slashes || /^(https?|ftp|file)/.test(from.protocol ?? '') ? '//' : ''}${from.auth ? `${from.auth}@` : ''}${from.host ?? `${from.hostname ?? ''}${from.port ? `:${from.port}` : ''}`}${from.pathname ?? ''}${from.search ?? (from.query && typeof from.query === 'object' ? `?${stringifyQuery(from.query)}` : '')}${from.hash ?? ''}`;
+
+	const timers:Record<string, unknown> = {
+		setTimeout: self.setTimeout.bind(self), clearTimeout: self.clearTimeout.bind(self), setInterval: self.setInterval.bind(self), clearInterval: self.clearInterval.bind(self),
+		setImmediate: (run:Anything, ...args:unknown[]) => new Timer(self.setTimeout(run, 0, ...args)),
+		clearImmediate: (timer:unknown) => self.clearTimeout(Number(timer))
+	};
+	timers['setTimeout'] = (run:Anything, time?:number, ...args:unknown[]) => new Timer(self.setTimeout(run, time, ...args));
+	timers['setInterval'] = (run:Anything, time?:number, ...args:unknown[]) => new Timer(self.setInterval(run, time, ...args));
+	timers['clearTimeout'] = timers['clearInterval'] = timers['clearImmediate'] = (timer:unknown) => timer === undefined || timer === null ? undefined : self.clearTimeout(Number(timer));
+	const wait = (time?:number, value?:unknown):Promise<unknown> => new Promise((resolve) => self.setTimeout(resolve, time, value));
+	const timersPromises:object = {setTimeout: wait, setImmediate: (value:unknown) => wait(0, value), setInterval: async function*(time:number, value:unknown) { while (true) yield await wait(time, value); }, scheduler: {wait, yield: () => wait(0)}};
+
+	class Script
+	{
+		public constructor(private readonly code:string) {}
+
+		public runInThisContext():unknown
+		{
+			return (0, eval)(this.code);
+		}
+
+		public runInContext(context:object):unknown
+		{
+			return new Function('context', 'code', 'with (context) { return eval(code); }')(context, this.code);
+		}
+
+		public runInNewContext(context:object = {}):unknown
+		{
+			return this.runInContext(context);
+		}
+	}
+
+	const parentPort:any = host && program.thread ? Object.assign(new EventEmitter(), {postMessage: (message:unknown) => host.send(message), close: () => host.exit(0), ref: nothing, unref: nothing, start: nothing}) : null;
+	const pathModule:typeof posix = Object.assign(Object.create(path), {posix, win32});
+	const osModule:object = {
+		EOL: '\n',
+		arch: () => 'arm64',
+		availableParallelism: () => navigator.hardwareConcurrency,
+		constants: {signals: SIGNALS, errno: {}, priority: {}},
+		cpus: () => Array.from({length: navigator.hardwareConcurrency}, () => ({model: '', speed: 0, times: {user: 0, nice: 0, sys: 0, idle: 0, irq: 0}})),
+		devNull: '/dev/null',
+		endianness: () => 'LE',
+		freemem: () => 2e9,
+		getPriority: () => 0,
+		homedir: () => options.userData,
+		hostname: () => 'shadow-code',
+		loadavg: () => [0, 0, 0],
+		machine: () => 'aarch64',
+		networkInterfaces: () => ({}),
+		platform: () => platform,
+		release: () => '6.0.0',
+		setPriority: nothing,
+		tmpdir: () =>
+		{
+			if (!fs.exists(temporary))
+				(fs.fs['mkdirSync'] as Anything)(temporary, {recursive: true});
+
+			return temporary;
+		},
+		totalmem: () => 4e9,
+		type: () => platform === 'darwin' ? 'Darwin' : 'Linux',
+		uptime: () => performance.now() / 1000,
+		userInfo: () => ({username: 'user', uid: 1000, gid: 1000, shell: null, homedir: options.userData}),
+		version: () => ''
+	};
+	const v8:object = {
+		deserialize: (data:Uint8Array) => JSON.parse(new TextDecoder().decode(data)),
+		getHeapStatistics: () => ({heap_size_limit: 2e9, total_heap_size: 1e8, used_heap_size: 5e7, total_available_size: 2e9}),
+		serialize: (value:unknown) => Buffer.from(JSON.stringify(value)),
+		setFlagsFromString: nothing
+	};
+	let createRequire:(path:string)=>unknown = () => find;
+	class Module
+	{
+		public static builtinModules:string[] = [];
+
+		public static createRequire = (from:string | URL):unknown => createRequire(from instanceof URL || String(from).startsWith('file:') ? decodeURIComponent(new URL(from).pathname) : from);
+
+		public static isBuiltin = (name:string):boolean => Object.hasOwn(modules, name.replace(/^node:/, ''));
+
+		public static _extensions:object = {'.js': nothing, '.json': nothing, '.node': nothing};
+
+		public static _cache:object = {};
+
+		public static _resolveFilename = (name:string):string => name;
+
+		public static _load = (name:string):unknown => find(name);
+
+		public static wrap = (code:string):string => `(function (exports, require, module, __filename, __dirname) { ${code}\n});`;
+
+		public static Module:typeof Module = Module;
+	}
+
+	const dns:Record<string, unknown> = {lookup: failLookup, resolve: failLookup, resolve4: failLookup, resolve6: failLookup, setDefaultResultOrder: nothing, getServers: () => []};
+	dns['promises'] = Object.fromEntries(['lookup', 'resolve', 'resolve4', 'resolve6'].map((name) => [name, later((host:string) =>
+	{
+		throw createError('ENOTFOUND', `getaddrinfo ENOTFOUND ${host}`);
+	})]));
+	const createServer = {createServer: createMissing('http')['createServer']};
 
 	const modules:Record<string, unknown> = {
-		assert: Object.assign(assert, {ok: assert, equal, strictEqual: equal}),
-		buffer: {Buffer},
-		child_process: {
-			ChildProcess: Process,
-			exec: (command:string, ...rest:any[]) => start(command, [], splitCallback(rest)[1]),
-			execFile: (program:string, ...rest:any[]) => start(program, toArgs(rest[0]), splitCallback(rest)[1]),
-			execFileSync: (program:string, args?:string[], settings?:object) => runOrThrow(program, toArgs(args), settings),
-			execSync: (command:string, settings?:object) => runOrThrow(command, [], settings),
-			fork: (file:string) => start('node', [file], null),
-			spawn: (program:string, args?:string[]) => start(program, toArgs(args), null),
-			spawnSync: (program:string, args?:string[]) => ({...runNow(program, toArgs(args)), stdout: Buffer.alloc(0), stderr: Buffer.alloc(0), signal: null})
-		},
-		crypto: {
-			randomBytes: (size:number) => Buffer.from(crypto.getRandomValues(new Uint8Array(size))),
-			randomInt: (from:number, to?:number) => to === undefined ? Math.floor(Math.random() * from) : from + Math.floor(Math.random() * (to - from)),
-			randomUUID: () => crypto.randomUUID(),
-			webcrypto: crypto
-		},
-		events,
-		fs,
-		'fs/promises': promises,
-		http: {get: failingRequest, request: failingRequest},
-		https: {get: failingRequest, request: failingRequest},
-		os: {
-			EOL: '\n',
-			arch: () => 'arm64',
-			cpus: () => [],
-			endianness: () => 'LE',
-			freemem: () => 0,
-			homedir: () => options.userData,
-			hostname: () => 'shadow-code',
-			platform: () => getPlatform(options.platform),
-			release: () => '',
-			tmpdir: () =>
-			{
-				if (!exists(temporary))
-					makeFolder(temporary);
-
-				return temporary;
-			},
-			totalmem: () => 0,
-			type: () => options.platform,
-			userInfo: () => ({username: 'user', homedir: options.userData})
-		},
-		path: Object.assign(Object.create(path), {posix, win32}),
+		assert,
+		'assert/strict': assert,
+		async_hooks: {AsyncLocalStorage, AsyncResource, createHook: () => ({enable: nothing, disable: nothing}), executionAsyncId: () => 1, triggerAsyncId: () => 0, executionAsyncResource: () => ({})},
+		buffer: {Buffer, Blob, File: globalThis.File, SlowBuffer: Buffer, atob, btoa, constants: {MAX_LENGTH: 2 ** 31, MAX_STRING_LENGTH: 2 ** 29}, kMaxLength: 2 ** 31, isUtf8: () => true, isAscii: (data:Uint8Array) => data.every((value) => value < 128)},
+		child_process: childProcess,
+		cluster: {isMaster: true, isPrimary: true, isWorker: false, workers: {}, on: nothing, fork: nothing},
+		console: Object.assign(Object.create(console), {Console: class Console { public constructor() { return Object.create(console); } }}),
+		constants: {...fs.fs['constants'] as object, ...SIGNALS},
+		crypto: createCrypto(stream),
+		dgram: createMissing('dgram'),
+		diagnostics_channel: {Channel, channel: getChannel, hasSubscribers: (name:string) => getChannel(name).hasSubscribers, subscribe: (name:string, listener:Anything) => getChannel(name).subscribe(listener), unsubscribe: (name:string, listener:Anything) => getChannel(name).unsubscribe(listener), tracingChannel: (name:string) => Object.fromEntries(['start', 'end', 'asyncStart', 'asyncEnd', 'error'].map((part) => [part, getChannel(`tracing:${name}:${part}`)]))},
+		dns,
+		'dns/promises': dns['promises'],
+		domain: {create: () => Object.assign(new EventEmitter(), {run: (run:Anything) => run(), add: nothing, remove: nothing, bind: (run:Anything) => run, enter: nothing, exit: nothing, dispose: nothing})},
+		events: Object.assign(EventEmitter, {EventEmitter, setMaxListeners: nothing, getEventListeners: () => [], errorMonitor: Symbol('events.errorMonitor'), captureRejectionSymbol: Symbol.for('nodejs.rejection')}),
+		fs: fs.fs,
+		'fs/promises': fs.fs['promises'],
+		http: {...createWeb('http', stream, notice), ...createServer},
+		http2: createMissing('http2', {constants: {}, getDefaultSettings: () => ({})}),
+		https: {...createWeb('https', stream, notice), ...createServer},
+		inspector: {url: () => undefined, open: nothing, close: nothing, Session: class Session extends EventEmitter { public connect():void {} public post():void {} public disconnect():void {} }},
+		module: Module,
+		net: createMissing('net', {isIP: (text:string) => isIPv4(text) ? 4 : isIPv6(text) ? 6 : 0, isIPv4, isIPv6, BlockList: class BlockList {}, getDefaultAutoSelectFamily: () => true, setDefaultAutoSelectFamily: nothing}),
+		os: osModule,
+		path: pathModule,
+		'path/posix': posix,
+		'path/win32': win32,
+		perf_hooks: {performance, PerformanceObserver: globalThis.PerformanceObserver, PerformanceEntry: globalThis.PerformanceEntry, constants: {}, monitorEventLoopDelay: () => ({enable: nothing, disable: nothing, reset: nothing, percentile: () => 0, min: 0, max: 0, mean: 0})},
 		process,
-		timers: {setTimeout: setTimeout.bind(self), clearTimeout: clearTimeout.bind(self), setInterval: setInterval.bind(self), clearInterval: clearInterval.bind(self), setImmediate: (run:Anything, ...args:unknown[]) => setTimeout(run, 0, ...args)},
-		url: {URL, URLSearchParams, fileURLToPath: (address:string | URL) => decodeURIComponent(new URL(address).pathname), pathToFileURL: (name:string) => new URL(`file://${encodeURI(name)}`)},
-		util: {
-			TextDecoder, TextEncoder, format,
-			inherits: (child:Anything, parent:Anything) => Object.setPrototypeOf(child.prototype, parent.prototype),
-			inspect: (value:unknown) => format(value),
-			isDeepStrictEqual: (a:unknown, b:unknown) => JSON.stringify(a) === JSON.stringify(b),
-			promisify: (run:Anything) => (...args:unknown[]) => new Promise((resolve, reject) => run(...args, (error:unknown, result:unknown, errors:unknown) =>
-				error ? reject(error) : resolve(run === (modules['child_process'] as Record<string, unknown>)['exec'] || run === (modules['child_process'] as Record<string, unknown>)['execFile'] ? {stdout: result, stderr: errors} : result)))
-		}
+		punycode,
+		querystring: {decode: parseQuery, encode: stringifyQuery, escape: encodeURIComponent, parse: parseQuery, stringify: stringifyQuery, unescape: decodeURIComponent},
+		readline: {Interface, createInterface: (first:any, output?:any) => new Interface(first?.input || first?.output ? first : {input: first, output}), clearLine: () => true, clearScreenDown: () => true, cursorTo: () => true, moveCursor: () => true, emitKeypressEvents: nothing},
+		'readline/promises': {Interface, createInterface: (settings:any) => Object.assign(new Interface(settings), {question: (text:string) => new Promise((resolve) => Interface.prototype.question.call(new Interface(settings), text, resolve))})},
+		repl: {start: nothing},
+		stream,
+		'stream/consumers': consumers,
+		'stream/promises': (stream as any).promises,
+		'stream/web': web,
+		string_decoder: decoder,
+		sys: allUtil,
+		timers: {...timers, promises: timersPromises},
+		'timers/promises': timersPromises,
+		tls: createMissing('tls', {TLSSocket: class TLSSocket {}, checkServerIdentity: nothing, createSecureContext: () => ({}), rootCertificates: [], DEFAULT_MIN_VERSION: 'TLSv1.2', DEFAULT_MAX_VERSION: 'TLSv1.3'}),
+		tty: {isatty: () => false, ReadStream: class ReadStream {}, WriteStream: class WriteStream {}},
+		url: {URL, URLSearchParams, Url: class Url {}, domainToASCII: (text:string) => new URL(`http://${text}`).hostname, domainToUnicode: (text:string) => text, fileURLToPath: (address:string | URL) => decodeURIComponent(new URL(address).pathname), format: formatURL, parse: parseURL, pathToFileURL: (name:string) => new URL(`file://${encodeURI(name).replace(/[?#]/g, encodeURIComponent)}`), resolve: (from:string, to:string) => new URL(to, new URL(from, 'resolve://')).href.replace('resolve://', '')},
+		util: allUtil,
+		'util/types': util['types'],
+		v8,
+		vm: {Script, createContext: (context:object = {}) => context, isContext: () => true, runInThisContext: (code:string) => new Script(code).runInThisContext(), runInContext: (code:string, context:object) => new Script(code).runInContext(context), runInNewContext: (code:string, context:object) => new Script(code).runInNewContext(context), compileFunction: (code:string, params:string[] = []) => new Function(...params, code)},
+		wasi: {},
+		worker_threads: {Worker: Thread, isMainThread: !program.thread, parentPort, workerData: program.thread?.data ?? null, threadId: program.thread ? 1 : 0, resourceLimits: {}, SHARE_ENV: Symbol('SHARE_ENV'), MessageChannel, MessagePort, BroadcastChannel: globalThis.BroadcastChannel, markAsUntransferable: nothing, receiveMessageOnPort: () => undefined, setEnvironmentData: nothing, getEnvironmentData: () => undefined},
+		zlib: createCompression(stream)
 	};
+	Module.builtinModules = Object.keys(modules);
+
+	function find(name:string):unknown
+	{
+		const short:string = name.replace(/^node:/, '').replace(/\/$/, '');
+		if (Object.hasOwn(modules, short))
+			return modules[short];
+
+		throw createError('MODULE_NOT_FOUND', `Cannot find module '${name}'`);
+	}
 
 	return {
 		process,
-		require(name)
-		{
-			const short:string = name.replace(/^node:/, '');
-			if (MODULES.includes(short))
-				return modules[short];
-
-			throw createError('MODULE_NOT_FOUND', `Shadow Code doesn't have "${name}" for extensions`);
-		}
+		fs,
+		require: find,
+		globals: {process, Buffer, global: self, ...timers},
+		setLoader: (create) => createRequire = create
 	};
+}
+
+/**
+ * Node's timers are objects, extensions ask them not to keep the program open.
+ */
+class Timer
+{
+	public constructor(private readonly id:number) {}
+
+	public ref():this { return this; }
+
+	public unref():this { return this; }
+
+	public hasRef():boolean { return true; }
+
+	public refresh():this { return this; }
+
+	public close():void
+	{
+		self.clearTimeout(this.id);
+	}
+
+	public [Symbol.toPrimitive]():number
+	{
+		return this.id;
+	}
 }

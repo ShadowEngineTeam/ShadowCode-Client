@@ -9,6 +9,7 @@ import { registerGameOutput } from './haxe/gameOutput';
 import * as haxe from './haxe/language';
 import { isPhone } from './mobile/app';
 import { registerAddFiles } from './files/addFiles';
+import { useSystemDialogs } from './files/dialogs';
 import { fail, ignoreCancellations, watchStartup } from './startup/startupScreen';
 import { askBeforeClosing } from './window/closePrompt';
 import { moveWindowControls } from './window/titleBar';
@@ -73,6 +74,7 @@ async function main():Promise<void>
 	}
 	registerGameOutput(api, bridge);
 	registerAddFiles(api, app);
+	await useSystemDialogs(bridge);
 	await registerVsix(api, bridge, app);
 
 	if (!app.hasFolder || app.isDocuments)

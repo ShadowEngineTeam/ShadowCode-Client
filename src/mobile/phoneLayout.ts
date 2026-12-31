@@ -227,6 +227,12 @@ export async function createPhoneLayout(app:AppInfo, bridge:Bridge):Promise<void
 function createWelcome(parent:HTMLElement, run:(command:string, ...args:unknown[])=>void, recent:RecentFolder[]):HTMLElement
 {
 	const welcome:HTMLElement = create(parent, 'div', 'phone-welcome');
+	// Like the empty editor that is under it
+	welcome.addEventListener('dblclick', ({target}) =>
+	{
+		if (!(target as HTMLElement).closest('button'))
+			run('workbench.action.files.newUntitledFile');
+	});
 	create(welcome, 'p', '', 'You have not opened a folder yet.');
 	const add = (icon:string, name:string, details:string, command:string, ...args:unknown[]):void =>
 	{

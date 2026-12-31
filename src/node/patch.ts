@@ -2,7 +2,10 @@ import { URI } from '@codingame/monaco-vscode-api/vscode/vs/base/common/uri';
 import { ExtHostExtensionService } from '@codingame/monaco-vscode-api/vscode/vs/workbench/api/worker/extHostExtensionService';
 import { createSyncRequest, type SyncRequest } from '../bridge/syncRequest';
 import { CHANNEL, type NodeMessage, type NodeOptions } from './channel';
-import { createModules, type ExtensionFiles, type NodeModules, type SoundPlayer } from './modules';
+import type { SoundPlayer } from './children';
+import { createFiles } from './files';
+import type { ExtensionFiles } from './fileSystem';
+import { createModules, type NodeModules } from './modules';
 import { createLoader } from './packages';
 
 interface Description
@@ -55,70 +58,6 @@ const player:SoundPlayer = {
 	}
 };
 
-/**
- * Installed files are on the disk, the ones from the store only have an address.
- */
-function createFiles(location:URI, address:string, {userData}:NodeOptions, request:SyncRequest):ExtensionFiles
-{
-	const path:string = location.path.replace(/\/$/, '');
-	const known:Map<string, Uint8Array | null> = new Map();
-
-	function download(name:string):Uint8Array | null
-	{
-		const http:XMLHttpRequest = new XMLHttpRequest();
-		http.open('GET', address + name.slice(path.length).split('/').map(encodeURIComponent).join('/'), false);
-		http.responseType = 'arraybuffer';
-		try
-		{
-			http.send();
-		}
-		catch
-		{
-			return null;
-		}
-
-		return http.status === 200 ? new Uint8Array(http.response) : null;
-	}
-
-	const isInstalled:boolean = location.scheme === 'extension-file';
-	const toDisk = (name:string):string => `${userData}/User/extensions${name}`;
-	const attempt = <T>(run:()=>T):T | null =>
-	{
-		try
-		{
-			return run();
-		}
-		catch
-		{
-			return null;
-		}
-	};
-
-	return {
-		path,
-		read(name)
-		{
-			let content:Uint8Array | null | undefined = known.get(name);
-			if (content === undefined)
-			{
-				content = isInstalled ? attempt(() => request('fs.readFile', {path: toDisk(name)})) : download(name);
-				known.set(name, content);
-			}
-
-			return content;
-		},
-		list(name)
-		{
-			if (isInstalled)
-				return attempt(() => request('fs.readDir', {path: toDisk(name)}).map((entry) => ({name: entry.name, isFolder: entry.type === 'directory'})));
-
-			const content:Uint8Array | null = download(`${name}/`);
-
-			return content && attempt(() => (JSON.parse(new TextDecoder().decode(content)) as string[]).map((entry) => ({name: entry.replace(/\/$/, '').split('/').pop()!, isFolder: entry.endsWith('/')})));
-		}
-	};
-}
-
 const service:Internals = ExtHostExtensionService.prototype as unknown as Internals;
 const loadForWeb:Internals['_loadCommonJSModule'] = service._loadCommonJSModule;
 
@@ -135,14 +74,15 @@ service._loadCommonJSModule = async function(extension, module, times)
 	const mainAddress:string = URI.revive(await this._mainThreadExtensionsProxy.$asBrowserUri(main)).toString(true);
 	const address:string = mainAddress.slice(0, mainAddress.length - (main.path.length - location.path.replace(/\/$/, '').length));
 	const request:SyncRequest = createSyncRequest(settings.requestUrl);
-	const files:ExtensionFiles = createFiles(location, address, settings, request);
-	const node:NodeModules = createModules(settings, request, files, player, (message) => console.log(`[${extension.identifier.value}] ${message}`));
-	const load = createLoader(files, (name) => this._fakeModules.getModule(name, module) ?? node.require(name), {
-		process: node.process,
-		Buffer: (node.require('buffer') as { Buffer:unknown }).Buffer,
-		global: self,
-		setImmediate: (node.require('timers') as { setImmediate:unknown }).setImmediate
+	const own = {location: location.toString(true), address, name: extension.identifier.value};
+	const files:ExtensionFiles = createFiles(own, settings, request);
+	const node:NodeModules = createModules({
+		program: {options: settings, extension: own, script: '', args: [], env: {}, folder: settings.root},
+		request, files,
+		sounds: player,
+		notice: (text) => channel.postMessage({type: 'notice', extension: own.name, text} satisfies NodeMessage),
+		log: (text) => console.log(`[${own.name}] ${text}`)
 	});
 
-	return load(module.path);
+	return createLoader(files, node, (name) => this._fakeModules.getModule(name, module))(module.path);
 };
