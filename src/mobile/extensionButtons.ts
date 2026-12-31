@@ -20,8 +20,8 @@ export async function createExtensionButtons(menu:HTMLElement, onTap:()=>void):P
 		const actions = menus.getMenuActions(MenuId.EditorTitle, groups.mainPart.activeGroup.scopedContextKeyService, {shouldForwardArgs: true}).flatMap(([, found]) => found);
 		for (const action of actions)
 		{
-			// Only the ones of extensions have a source
-			if (!(action instanceof MenuItemAction) || !action.item.source || !action.enabled)
+			// Only the ones of extensions have a source, and ours are in the layout already
+			if (!(action instanceof MenuItemAction) || !action.item.source || action.item.source.id.startsWith('shadow-engine.') || !action.enabled)
 				continue;
 
 			const {icon, category} = action.item;

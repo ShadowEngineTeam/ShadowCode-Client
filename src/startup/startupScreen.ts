@@ -36,8 +36,15 @@ export function watchStartup():()=>void
 		clearTimeout(timeout);
 		window.removeEventListener('error', onError);
 		window.removeEventListener('unhandledrejection', onRejection);
-		document.getElementById('startup')!.hidden = true;
 	};
+}
+
+/**
+ * Once the editor can be seen, the rest of it can take a bit longer.
+ */
+export function hideStartup():void
+{
+	document.getElementById('startup')!.hidden = true;
 }
 
 export function fail(error:unknown):void

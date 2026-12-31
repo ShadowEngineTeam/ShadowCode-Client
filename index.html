@@ -13,11 +13,7 @@
 			background: #1f1f1f; color: #cccccc; font: 14px "Segoe UI", system-ui, sans-serif; text-align: center;
 		}
 		#startup[hidden], #startup-spinner[hidden] { display: none; }
-		#startup-spinner {
-			width: 32px; height: 32px; box-sizing: border-box; border: 3px solid #3c3c3c; border-top-color: #0078d4;
-			border-radius: 50%; animation: spin 1s linear infinite;
-		}
-		@keyframes spin { to { transform: rotate(360deg); } }
+		#startup-spinner { width: 104px; height: 104px; }
 		#startup pre {
 			max-width: 100%; max-height: 40%; overflow: auto; margin: 0; padding: 12px; box-sizing: border-box;
 			background: #181818; text-align: left; font-size: 12px; user-select: text;
@@ -41,7 +37,7 @@
 	<div id="workbench"></div>
 	<div id="startup">
 		<div id="startup-title-bar"></div>
-		<div id="startup-spinner" role="status" aria-label="Loading"></div>
+		<img id="startup-spinner" role="status" alt="Loading" src="/src/mobile/logo.svg" />
 		<div id="startup-message"></div>
 		<pre id="startup-details"></pre>
 		<button id="startup-retry" hidden onclick="location.reload()">Try again</button>
@@ -55,6 +51,8 @@
 	<script>
 		// Lives here so it still works when the main script can't load
 		window.showStartupError = function (message, details) {
+			// The app on Android shows its icon until this
+			window.shadowCodeApp?.setBarColor('#1f1f1f');
 			document.getElementById('startup').hidden = false;
 			document.getElementById('startup-spinner').hidden = true;
 			document.getElementById('startup-message').textContent = message;

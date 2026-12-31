@@ -70,6 +70,19 @@ declare global
  */
 export const isPhone:boolean = matchMedia('(pointer: coarse) and (hover: none)').matches;
 
+/**
+ * Links open in the browser, but the page of the app hears that it's left first. VS Code would stop its extensions then, and never start them again.
+ * Has to be called before the editor listens.
+ */
+export function stayOpen(onLeave:()=>void):void
+{
+	window.addEventListener('beforeunload', (event) =>
+	{
+		event.stopImmediatePropagation();
+		onLeave();
+	});
+}
+
 export async function readClipboard():Promise<string>
 {
 	return window.shadowCodeApp?.getClipboard() ?? await navigator.clipboard.readText();

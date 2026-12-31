@@ -1,4 +1,6 @@
 import { ExtensionHostKind, registerExtension, type RegisterLocalProcessExtensionResult } from '@codingame/monaco-vscode-api/extensions';
+import { getService, IStorageService } from '@codingame/monaco-vscode-api';
+import { WillSaveStateReason } from '@codingame/monaco-vscode-api/vscode/vs/platform/storage/common/storage';
 import type * as vscode from 'vscode';
 import { Bridge } from './bridge/bridge';
 import { type AppInfo, PROTOCOL_VERSION, VERSION } from './bridge/protocol';
@@ -10,10 +12,10 @@ import { registerAccount } from './github/account';
 import { registerGitHubCommands } from './github/commands';
 import { registerSync } from './github/sync';
 import * as haxe from './haxe/language';
-import { isPhone } from './mobile/app';
+import { isPhone, stayOpen } from './mobile/app';
 import { registerAddFiles } from './files/addFiles';
 import { useSystemDialogs } from './files/dialogs';
-import { fail, ignoreCancellations, watchStartup } from './startup/startupScreen';
+import { fail, hideStartup, ignoreCancellations, watchStartup } from './startup/startupScreen';
 import { askBeforeClosing } from './window/closePrompt';
 import { moveWindowControls } from './window/titleBar';
 import { showConnectionStatus } from './workbench/connectionStatus';
@@ -37,6 +39,9 @@ function createBridge():Bridge
 
 async function main():Promise<void>
 {
+	if (isPhone)
+		stayOpen(async () => (await getService(IStorageService)).flush(WillSaveStateReason.SHUTDOWN));
+
 	const bridge:Bridge = createBridge();
 	bridge.connect();
 
@@ -57,11 +62,18 @@ async function main():Promise<void>
 	for (const [path, url] of Object.entries(haxe.files))
 		extension.registerFileUrl(path, url);
 
-	await openWorkbench(document.getElementById('workbench')!, bridge, app);
+	const workbench:Promise<void> = openWorkbench(document.getElementById('workbench')!, bridge, app);
 	if (isPhone)
-		await (await import('./mobile/phoneLayout')).createPhoneLayout(app, bridge);
+	{
+		// Doesn't wait for the extensions, commands wait until they are there
+		await Promise.all([workbench, import('./mobile/phoneLayout').then(({createPhoneLayout}) => createPhoneLayout(app, bridge)).then(hideStartup)]);
+	}
 	else
+	{
+		await workbench;
 		moveWindowControls();
+		hideStartup();
+	}
 	if (app.platform === 'Windows')
 		await askBeforeClosing(bridge);
 
