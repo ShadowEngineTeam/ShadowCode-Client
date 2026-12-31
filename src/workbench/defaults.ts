@@ -22,7 +22,8 @@ export const defaultSettings:Record<string, unknown> = {
 	// Both need a file that Git starts, which has to talk to us then
 	'git.useIntegratedAskPass': false,
 	'git.useEditorAsCommitInput': false,
-	'window.menuBarVisibility': 'classic',
+	// The menu would disappear in full screen with classic
+	'window.menuBarVisibility': 'visible',
 	'window.title': '${rootName}${separator}${dirty}${activeEditorShort}'
 };
 

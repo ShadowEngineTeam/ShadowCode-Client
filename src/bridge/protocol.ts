@@ -243,6 +243,7 @@ export type ErrorCode =
 	| 'NotADirectory'
 	| 'IsADirectory'
 	| 'NoPermissions'
+	| 'NoSpace'
 	| 'InvalidPath'
 	| 'Disconnected';
 

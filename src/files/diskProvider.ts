@@ -25,6 +25,7 @@ const ERROR_CODES:Partial<Record<ErrorCode, FileSystemProviderErrorCode>> = {
 	NotADirectory: FileSystemProviderErrorCode.FileNotADirectory,
 	IsADirectory: FileSystemProviderErrorCode.FileIsADirectory,
 	NoPermissions: FileSystemProviderErrorCode.NoPermissions,
+	NoSpace: FileSystemProviderErrorCode.FileExceedsStorageQuota,
 	Disconnected: FileSystemProviderErrorCode.Unavailable
 };
 

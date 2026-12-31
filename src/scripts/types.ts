@@ -83,9 +83,7 @@ export const GAME:string = 'game';
 /**
  * Objects of these are nearly always something that extends them.
  */
-const TOO_GENERAL:Set<string> = new Set([
-	'backend.MusicBeatState', 'backend.MusicBeatSubstate', 'flixel.FlxBasic', 'flixel.FlxState', 'flixel.FlxSubState', 'flixel.graphics.tile.FlxGraphicsShader', 'openfl.display.DisplayObject', 'openfl.display.Shader'
-]);
+const TOO_GENERAL:Set<string> = new Set(['MusicBeatState', 'MusicBeatSubstate', 'FlxBasic', 'FlxState', 'FlxSubState', 'FlxGraphicsShader', 'DisplayObject', 'Shader']);
 
 /**
  * Has their items in `members`.
@@ -193,7 +191,7 @@ export class TypeTable
 		const found:string | null | undefined = isKnown(name) ? name : this.findClass(name.replace(/<.*/, ''), imports);
 		const whole:string | null | undefined = found && Object.hasOwn(this.engine.aliases, found) ? this.engine.aliases[found] : found;
 
-		return whole && isKnown(whole) && !TOO_GENERAL.has(whole) ? {type: GROUPS.test(type) ? type : whole, isClass: false} : null;
+		return whole && isKnown(whole) && !TOO_GENERAL.has(whole.slice(whole.lastIndexOf('.') + 1)) ? {type: GROUPS.test(type) ? type : whole, isClass: false} : null;
 	}
 
 	/**

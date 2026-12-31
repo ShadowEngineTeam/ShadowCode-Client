@@ -27,7 +27,7 @@ export interface ExtensionFiles
 type Anything = (...args:any[])=>any;
 type Format = string | { encoding?:string; flag?:string } | null;
 
-const ERRORS:Record<string, string> = {NotFound: 'ENOENT', Exists: 'EEXIST', NotADirectory: 'ENOTDIR', IsADirectory: 'EISDIR', NoPermissions: 'EACCES'};
+const ERRORS:Record<string, string> = {NotFound: 'ENOENT', Exists: 'EEXIST', NotADirectory: 'ENOTDIR', IsADirectory: 'EISDIR', NoSpace: 'ENOSPC', NoPermissions: 'EACCES'};
 
 const KINDS:Record<string, boolean> = {isDirectory: false, isFile: false, isSymbolicLink: false, isFIFO: false, isSocket: false, isBlockDevice: false, isCharacterDevice: false};
 
