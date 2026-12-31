@@ -54,12 +54,13 @@ function run(contents:Record<string, string>, onRequest:(method:string, params:a
 test('programs of the computer', () =>
 {
 	const isFile = (path:string):boolean => ['a.ogg', 'cli.js'].includes(path);
-	expect(readCommand('git', ['add', 'a.ogg'], isFile, true).kind).toBe('unknown');
-	expect(readCommand('git add a.ogg', [], isFile, true).kind).toBe('unknown');
-	expect(readCommand('which git', [], isFile, true).kind).toBe('unknown');
+	expect(readCommand('git', ['add', 'a.ogg'], isFile, () => true).kind).toBe('unknown');
+	expect(readCommand('git add a.ogg', [], isFile, () => true).kind).toBe('unknown');
+	expect(readCommand('which git', [], isFile, () => true).kind).toBe('unknown');
+	expect(readCommand('git', ['add', 'a.ogg'], isFile, (program) => program === 'git').kind).toBe('unknown');
 	expect(readCommand('which git', [], isFile)).toEqual({kind: 'answer', code: 1, output: ''});
-	expect(readCommand('C:\\Windows\\powershell.EXE', ['-c', "(New-Object Media.SoundPlayer 'a.ogg').PlaySync()"], isFile, true).kind).toBe('sound');
-	expect(readCommand('node', ['cli.js'], isFile, true).kind).toBe('program');
+	expect(readCommand('C:\\Windows\\powershell.EXE', ['-c', "(New-Object Media.SoundPlayer 'a.ogg').PlaySync()"], isFile, () => true).kind).toBe('sound');
+	expect(readCommand('node', ['cli.js'], isFile, () => true).kind).toBe('program');
 });
 
 test('an extension with several files plays its sound', async () =>
@@ -84,9 +85,9 @@ test('an extension with several files plays its sound', async () =>
 test('programs that are missing fail like in Node', async () =>
 {
 	const {exports} = run({'/ext/out/main.js': `const cp = require('child_process');
-		exports.missing = new Promise((resolve) => cp.exec('git status', resolve));
-		exports.spawned = new Promise((resolve) => cp.spawn('git').on('error', resolve));
-		try { cp.execSync('git'); } catch (error) { exports.now = error; }`});
+		exports.missing = new Promise((resolve) => cp.exec('svn status', resolve));
+		exports.spawned = new Promise((resolve) => cp.spawn('svn').on('error', resolve));
+		try { cp.execSync('svn'); } catch (error) { exports.now = error; }`});
 	expect([(await exports.missing).code, (await exports.spawned).code, exports.now.code]).toEqual(['ENOENT', 'ENOENT', 'ENOENT']);
 });
 
@@ -113,6 +114,7 @@ test('commands', () =>
 	const isFile = (path:string):boolean => path === '/ext/a b.mp3';
 	expect(readCommand(`powershell -c "$p.Open('/ext/a b.mp3'); $p.Play()"`, [], isFile)).toEqual({kind: 'sound', path: '/ext/a b.mp3'});
 	expect(readCommand('aplay "/ext/a b.mp3" || paplay x', [], isFile).kind).toBe('sound');
+	expect(readCommand('git', ['add', 'a.ogg'], isFile, (program) => program === 'git').kind).toBe('unknown');
 	expect(readCommand('which git', [], isFile)).toEqual({kind: 'answer', code: 1, output: ''});
 	expect(readCommand('node', ['--inspect', '/ext/a b.mp3', 'x'], isFile)).toEqual({kind: 'program', script: '/ext/a b.mp3', args: ['x']});
 	expect(readCommand('node -v', [], isFile)).toMatchObject({output: 'v22.0.0'});

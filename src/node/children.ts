@@ -26,10 +26,7 @@ export interface ChildSettings
 	resolve(path:string, folder?:string):string;
 	getFolder():string;
 	env:Record<string, string>;
-	/**
-	 * Null when only imitated ones can be started.
-	 */
-	programs:RealPrograms | null;
+	programs:RealPrograms;
 	/**
 	 * Other programs need the real path of files that belong to the extension.
 	 */
@@ -155,10 +152,10 @@ export function createChildren(settings:ChildSettings, {Readable, Writable}:Stre
 			start.signal?.addEventListener('abort', () => this.kill());
 			if (start.timeout)
 				setTimeout(() => this.exitCode === null && this.signalCode === null && this.kill(), start.timeout);
-			this.isReal = command.kind === 'unknown' && programs !== null;
+			this.isReal = command.kind === 'unknown' && programs.canStart(command.program);
 			if (this.isReal)
 			{
-				this.program = programs!.start(getSettings(file, args, start, isLine), (message) => this.receive(message));
+				this.program = programs.start(getSettings(file, args, start, isLine), (message) => this.receive(message));
 				if (!this.stdin)
 					this.program.send({type: 'input', data: null});
 			}
@@ -292,7 +289,7 @@ export function createChildren(settings:ChildSettings, {Readable, Writable}:Stre
 	}
 
 	const read = (program:string, args:string[], start:StartOptions = {}):Command =>
-		readCommand(program, args, (path) => settings.exists(start.cwd ? settings.resolve(path, String(start.cwd)) : path), programs !== null);
+		readCommand(program, args, (path) => settings.exists(start.cwd ? settings.resolve(path, String(start.cwd)) : path), programs.canStart);
 
 	function run(program:string, args:string[], start:StartOptions, callback:Callback | null, isLine:boolean = false):ChildProcess
 	{
@@ -322,7 +319,7 @@ export function createChildren(settings:ChildSettings, {Readable, Writable}:Stre
 	function runNow(program:string, args:string[], start:StartOptions = {}, isLine:boolean = false):{ status:number | null; error?:Error; output:string; errors?:string }
 	{
 		const command:Command = read(program, args, start);
-		if (command.kind === 'unknown' && programs)
+		if (command.kind === 'unknown' && programs.canStart(command.program))
 		{
 			const result = programs.run(getSettings(program, args, start, isLine), start.input === undefined ? undefined : new Uint8Array(Buffer.from(start.input as string)));
 

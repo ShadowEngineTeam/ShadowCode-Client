@@ -1,5 +1,6 @@
 import log from '@codingame/monaco-vscode-log-service-override';
 import authentication from '@codingame/monaco-vscode-authentication-service-override';
+import comments from '@codingame/monaco-vscode-comments-service-override';
 import configuration from '@codingame/monaco-vscode-configuration-service-override';
 import dialogs from '@codingame/monaco-vscode-dialogs-service-override';
 import environment from '@codingame/monaco-vscode-environment-service-override';
@@ -13,11 +14,13 @@ import languages from '@codingame/monaco-vscode-languages-service-override';
 import lifecycle from '@codingame/monaco-vscode-lifecycle-service-override';
 import markers from '@codingame/monaco-vscode-markers-service-override';
 import model from '@codingame/monaco-vscode-model-service-override';
+import multiDiff from '@codingame/monaco-vscode-multi-diff-editor-service-override';
 import notifications from '@codingame/monaco-vscode-notifications-service-override';
 import outline from '@codingame/monaco-vscode-outline-service-override';
 import output from '@codingame/monaco-vscode-output-service-override';
 import preferences from '@codingame/monaco-vscode-preferences-service-override';
 import quickAccess from '@codingame/monaco-vscode-quickaccess-service-override';
+import scm from '@codingame/monaco-vscode-scm-service-override';
 import search from '@codingame/monaco-vscode-search-service-override';
 import secrets from '@codingame/monaco-vscode-secret-storage-service-override';
 import storage from '@codingame/monaco-vscode-storage-service-override';
@@ -41,6 +44,7 @@ export async function createServices(bridge:Bridge, app:AppInfo):Promise<IEditor
 	return {
 		...log(),
 		...authentication(),
+		...comments(),
 		...computer,
 		...configuration(),
 		...dialogs(),
@@ -55,11 +59,13 @@ export async function createServices(bridge:Bridge, app:AppInfo):Promise<IEditor
 		...lifecycle(),
 		...markers(),
 		...model(),
+		...multiDiff(),
 		...notifications(),
 		...outline(),
 		...output(),
 		...preferences(),
 		...quickAccess(),
+		...scm(),
 		...search(),
 		...secrets(),
 		...storage({fallbackOverride: defaultLayout, databaseFactories: diskStorage}),

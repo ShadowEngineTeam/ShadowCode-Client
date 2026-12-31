@@ -175,6 +175,10 @@ export interface Requests
 	 */
 	'program.write':{ params:{ id:number }; result:null };
 	'program.stop':{ params:{ id:number }; result:null };
+	/**
+	 * Git uses it for GitHub. Empty without an account.
+	 */
+	'git.account':{ params:{ name:string; token:string }; result:null };
 	'terminal.shell':{ params:void; result:{ path:string } };
 	'terminal.start':{ params:{ id:number; program:string; folder:string; columns:number; rows:number }; result:{ pid:number } };
 	/**
@@ -211,6 +215,10 @@ export interface Events
 	'documents.asked':{ id:number; method:string; params:object };
 	'fs.changed':FileChange[];
 	'fs.missedChanges':null;
+	/**
+	 * GitHub didn't let Git do something.
+	 */
+	'git.login':Record<string, never>;
 	'program.output':{ id:number; stream:'stdout' | 'stderr' };
 	'program.exit':{ id:number; code:number };
 	'terminal.output':{ id:number };

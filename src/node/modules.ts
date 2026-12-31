@@ -88,7 +88,7 @@ export function createModules({program, request, files, sounds, notice, log, hos
 	const {childProcess, Thread} = createChildren({
 		options, sounds, notice, env, resolve,
 		extension: program.extension,
-		programs: options.environment ? createRealPrograms(options, request) : null,
+		programs: createRealPrograms(options, request),
 		toReal: (text) => disk === null ? text : [files.path, files.path.replaceAll('/', '\\')].reduce((real, own) => real.replaceAll(own, disk), text),
 		exists: fs.exists,
 		read: fs.read,

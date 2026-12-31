@@ -70,7 +70,10 @@
 .phone-drawer-header { display: flex; flex: none; align-items: center; box-sizing: border-box; height: 52px; padding-right: 6px; border-bottom: 1px solid var(--line); }
 .phone-drawer-header > span { flex: 1; padding-left: 16px; overflow: hidden; font-size: 17px; color: var(--title); text-overflow: ellipsis; white-space: nowrap; }
 .phone-drawer-header button { width: 46px; height: 100%; }
-.phone-drawer.other .phone-drawer-header button { display: none; }
+.phone-drawer.other .phone-drawer-header button, .phone-drawer-header .phone-drawer-back { display: none; }
+.phone-drawer.full { width: 100%; }
+.phone-drawer.full .phone-drawer-header .phone-drawer-back { display: flex; }
+.phone-drawer.full .phone-drawer-header > span { padding-left: 4px; }
 .phone-drawer-content { flex: 1; min-height: 0; }
 
 .phone-menu { position: fixed; top: 0; right: 0; z-index: 41; width: 250px; max-height: 100%; overflow-y: auto; background: var(--float); border-bottom-left-radius: 8px; box-shadow: 0 2px 12px black; }

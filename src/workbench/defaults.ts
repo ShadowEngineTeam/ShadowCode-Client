@@ -17,7 +17,9 @@ export const defaultSettings:Record<string, unknown> = {
 	'extensions.showRecommendationsOnlyOnDemand': true,
 	'files.autoSave': 'off',
 	'files.exclude': {'**/.git': true, '**/.DS_Store': true, '**/Thumbs.db': true, '.shadowcode': true},
-	// Both need a file that Git starts, which has to talk to us then. Git asks for logins with a window of its own.
+	// Ours, see source/project/Git.hx. The path of another one works too, for SSH keys and such.
+	'git.path': 'libgit2',
+	// Both need a file that Git starts, which has to talk to us then
 	'git.useIntegratedAskPass': false,
 	'git.useEditorAsCommitInput': false,
 	'window.menuBarVisibility': 'classic',

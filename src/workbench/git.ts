@@ -1,14 +1,15 @@
 import { ExtensionHostKind, registerExtension } from '@codingame/monaco-vscode-api/extensions';
-import { getService, IDialogService, IStorageService, IWorkspaceTrustRequestService } from '@codingame/monaco-vscode-api';
+import { getService, IConfigurationService, IDialogService, IStorageService, IWorkspaceTrustRequestService } from '@codingame/monaco-vscode-api';
 import { URI } from '@codingame/monaco-vscode-api/vscode/vs/base/common/uri';
 import { StorageScope, StorageTarget } from '@codingame/monaco-vscode-api/vscode/vs/platform/storage/common/storage';
 import { CommandsRegistry } from '@codingame/monaco-vscode-api/vscode/vs/platform/commands/common/commands';
 import '@codingame/monaco-vscode-git-base-default-extension';
+import { defaultSettings } from './defaults';
 
 const TRUSTED:string = 'shadowCode.trustedRepositories';
 
 /**
- * The Git extension of VS Code, made with updateGit.mjs. It uses the git of the computer.
+ * The Git extension of VS Code, made with updateGit.mjs. It uses libgit2, see source/project/Git.hx.
  */
 export async function registerGit():Promise<void>
 {
@@ -19,7 +20,7 @@ export async function registerGit():Promise<void>
 }
 
 /**
- * The settings of a repository can start programs, so the first time it's only used when the user knows where it's from.
+ * The settings of a repository can start programs, so the first time it's only used when the user knows where it's from. Ours doesn't start any.
  */
 export async function askForTrust():Promise<void>
 {
@@ -27,7 +28,7 @@ export async function askForTrust():Promise<void>
 	for (const command of ['_chat.editSessions.accept', '_aiEdits.clearAiContributions'])
 		CommandsRegistry.registerCommand(command, () => {});
 
-	const [service, storage, dialogs] = [await getService(IWorkspaceTrustRequestService), await getService(IStorageService), await getService(IDialogService)];
+	const [service, settings, storage, dialogs] = [await getService(IWorkspaceTrustRequestService), await getService(IConfigurationService), await getService(IStorageService), await getService(IDialogService)];
 	const asked:Map<string, Promise<boolean>> = new Map();
 	const ask = async (folder:string):Promise<boolean> =>
 	{
@@ -48,6 +49,9 @@ export async function askForTrust():Promise<void>
 	};
 	service.requestResourcesTrust = async ({uri}) =>
 	{
+		if (settings.getValue('git.path') === defaultSettings['git.path'])
+			return true;
+
 		const folder:string = URI.revive(uri).fsPath;
 		const answer:Promise<boolean> = asked.get(folder) ?? ask(folder);
 		asked.set(folder, answer);

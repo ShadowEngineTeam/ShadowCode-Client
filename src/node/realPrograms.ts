@@ -7,10 +7,11 @@ import type { FromProgram, ToProgram } from './programs';
 export type StartSettings = Omit<ProgramStart, 'id' | 'environment'> & { environment:Record<string, string | undefined> };
 
 /**
- * Programs of the computer, see source/project/Programs.hx. Phones don't have any.
+ * Programs of the computer, see source/project/Programs.hx. Our own git also works on phones, it's a part of the app.
  */
 export interface RealPrograms
 {
+	canStart(program:string):boolean;
 	start(settings:StartSettings, onMessage:(message:FromProgram)=>void):{ send(message:ToProgram):void; stop():void };
 	/**
 	 * Waits for it, null when there is no such program.
@@ -26,9 +27,10 @@ const complete = ({environment, ...settings}:StartSettings):ProgramStart => ({
 	environment: Object.entries(environment).filter(([, value]) => value !== undefined).map(([name, value]) => `${name}=${value}`)
 });
 
-export function createRealPrograms({requestUrl}:NodeOptions, request:SyncRequest):RealPrograms
+export function createRealPrograms({requestUrl, environment}:NodeOptions, request:SyncRequest):RealPrograms
 {
 	return {
+		canStart: (program) => environment !== null || program === 'git' || program === 'libgit2',
 		start(settings, onMessage)
 		{
 			// Each worker has its own connection, only once one is needed

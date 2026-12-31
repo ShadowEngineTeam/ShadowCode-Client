@@ -20,6 +20,7 @@ import { phoneSettings } from '../mobile/settings';
 import { defaultSettings, extensionsGallery } from './defaults';
 import { prepareExtensionFiles } from './extensionFiles';
 import { prepareNodeExtensions } from '../node/extensions';
+import { askForTrust, registerGit } from './git';
 import { completeMenus } from './menus';
 import { createServices } from './services';
 import './watermark.css';
@@ -37,8 +38,8 @@ export async function openWorkbench(container:HTMLElement, bridge:Bridge, app:Ap
 
 	await registerUnpacked(bridge);
 	prepareNodeExtensions(bridge, app);
-	if (!isPhone)
-		await (await import('./git')).registerGit();
+	if (app.hasFolder && !app.isDocuments || !isPhone)
+		await registerGit();
 	await initialize(await createServices(bridge, app), container, {
 		configurationDefaults: isPhone ? {...defaultSettings, ...phoneSettings} : defaultSettings,
 		productConfiguration: {nameShort: 'Shadow Code', nameLong: 'Shadow Code', extensionsGallery},
@@ -63,11 +64,8 @@ export async function openWorkbench(container:HTMLElement, bridge:Bridge, app:Ap
 		}
 	});
 
-	if (!isPhone)
-	{
-		await completeMenus();
-		await (await import('./git')).askForTrust();
-	}
+	await completeMenus();
+	await askForTrust();
 	registerImageViewer();
 	followOutsideChanges(bridge, disk);
 }

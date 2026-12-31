@@ -32,6 +32,7 @@ const MENU:MenuEntry[] = [
 	['search', 'Find', 'actions.find'],
 	['replace', 'Replace', 'editor.action.startFindReplaceAction'],
 	['search-fuzzy', 'Search in Files', 'workbench.action.findInFiles'],
+	['source-control', 'Source Control', 'workbench.view.scm'],
 	['list-ordered', 'Go to Line', 'workbench.action.gotoLine'],
 	['symbol-method', 'Go to Symbol', 'workbench.action.gotoSymbol'],
 	['go-to-file', 'Go to Definition', 'editor.action.revealDefinition'],
@@ -95,6 +96,7 @@ export async function createPhoneLayout(app:AppInfo, bridge:Bridge):Promise<void
 
 	const drawer:HTMLElement = create(layout, 'aside', 'phone-drawer');
 	const drawerHeader:HTMLElement = create(drawer, 'div', 'phone-drawer-header');
+	createButton(drawerHeader, 'arrow-left', 'Back', closeAll).classList.add('phone-drawer-back');
 	const drawerTitle:HTMLElement = create(drawerHeader, 'span', '', name);
 	createButton(drawerHeader, 'new-file', 'New File', () => run('explorer.newFile'));
 	createButton(drawerHeader, 'new-folder', 'New Folder', () => run('explorer.newFolder'));
@@ -118,9 +120,10 @@ export async function createPhoneLayout(app:AppInfo, bridge:Bridge):Promise<void
 				showMessage(`${name} isn't available here`);
 				return;
 			}
-			if (command === 'workbench.action.findInFiles')
+			if (command === 'workbench.action.findInFiles' || command === 'workbench.view.scm')
 			{
 				drawer.classList.add('other');
+				drawer.classList.toggle('full', command === 'workbench.view.scm');
 				drawerTitle.textContent = name;
 				setDrawer(true);
 			}
@@ -140,7 +143,7 @@ export async function createPhoneLayout(app:AppInfo, bridge:Bridge):Promise<void
 
 	async function openFiles():Promise<void>
 	{
-		drawer.classList.remove('other');
+		drawer.classList.remove('other', 'full');
 		drawerTitle.textContent = name;
 		setDrawer(true);
 		await composites.openPaneComposite('workbench.view.explorer', ViewContainerLocation.Sidebar);
