@@ -112,7 +112,11 @@ export const contributes:IExtensionManifest['contributes'] = {
 		{command: 'haxe.runGlobalDiagnostics', title: 'Run Global Diagnostics Check', category: 'Haxe'},
 		{command: 'haxe.fixAll', title: 'Fix All', category: 'Haxe'}
 	],
-	keybindings: [{command: 'shadowCode.build', key: 'ctrl+shift+b', mac: 'cmd+shift+b'}],
+	keybindings: [
+		{command: 'shadowCode.build', key: 'ctrl+shift+b', mac: 'cmd+shift+b'},
+		// The key under Escape, other keyboards than the American one don't have ` there
+		{command: 'workbench.action.terminal.toggleTerminal', key: 'ctrl+[Backquote]'}
+	],
 	menus: {
 		'editor/title': [{command: 'shadowCode.build', when: 'resourceLangId == haxe', group: 'navigation'}]
 	}

@@ -96,14 +96,16 @@ export function findCall(before:string):{ name:string; argument:number } | null
 
 /**
  * The name that was probably meant. Longer ones can have two mistakes.
+ *
+ * @param isMissing Whether it's sure that the name doesn't exist, short ones could be something else otherwise.
  */
-export function findSimilar(name:string, others:Iterable<string>):string | null
+export function findSimilar(name:string, others:Iterable<string>, isMissing:boolean = false):string | null
 {
 	if (name.length < 3)
 		return null;
 
 	let best:string | null = null;
-	const isShort:boolean = name.length < 6;
+	const isShort:boolean = !isMissing && name.length < 6;
 	const letters:string = sortLetters(name);
 	let least:number = name.length < 10 ? 1.5 : 2.5;
 	for (const other of others)

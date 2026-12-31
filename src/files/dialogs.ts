@@ -3,6 +3,7 @@ import { basename } from '@codingame/monaco-vscode-api/vscode/vs/base/common/res
 import { URI } from '@codingame/monaco-vscode-api/vscode/vs/base/common/uri';
 import type { Bridge } from '../bridge/bridge';
 import type { PhoneApp } from '../mobile/app';
+import { canClose } from '../window/closePrompt';
 import { isDocument } from '../mobile/documents';
 
 /**
@@ -37,6 +38,8 @@ export async function useSystemDialogs(bridge:Bridge):Promise<void>
 
 		return others ?? (chosen && [chosen]);
 	};
+	dialogs.pickFolderAndOpen = () => chooseFolder(bridge);
+	dialogs.pickFileFolderAndOpen = () => chooseFolder(bridge);
 	dialogs.pickFileAndOpen = async (options) =>
 	{
 		const chosen:URI | undefined = await choose(false, options.defaultUri, async () =>
@@ -48,6 +51,19 @@ export async function useSystemDialogs(bridge:Bridge):Promise<void>
 		if (chosen)
 			await editors.openEditor({resource: chosen, options: {pinned: true}});
 	};
+}
+
+/**
+ * Like in VS Code, the editor has one folder and starts again for another one.
+ */
+async function chooseFolder(bridge:Bridge):Promise<void>
+{
+	if (window.shadowCodeApp || !await canClose())
+		return;
+
+	const {opened} = await bridge.request('project.choose');
+	if (opened)
+		location.reload();
 }
 
 /**

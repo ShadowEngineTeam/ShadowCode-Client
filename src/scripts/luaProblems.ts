@@ -5,6 +5,22 @@ import { createProblem, describeCount, findMember, getWords, isQuoted, type Prob
 import { findOwn, findSimilar, type ScriptNames } from './scriptNames';
 import { type Argument, type Field, GAME, type Place, readArguments, type TypeTable } from './types';
 
+/**
+ * What the Luau of Shadow Engine has in them.
+ */
+export const LUA_LIBRARIES:Record<string, readonly string[]> = {
+	bit32: ['arshift', 'band', 'bnot', 'bor', 'btest', 'bxor', 'byteswap', 'countlz', 'countrz', 'extract', 'lrotate', 'lshift', 'replace', 'rrotate', 'rshift'],
+	buffer: ['copy', 'create', 'fill', 'fromstring', 'len', 'readbits', 'readf32', 'readf64', 'readi16', 'readi32', 'readi8', 'readstring', 'readu16', 'readu32', 'readu8', 'tostring', 'writebits', 'writef32', 'writef64', 'writei16', 'writei32', 'writei8', 'writestring', 'writeu16', 'writeu32', 'writeu8'],
+	coroutine: ['close', 'create', 'isyieldable', 'resume', 'running', 'status', 'wrap', 'yield'],
+	debug: ['info', 'traceback'],
+	math: ['abs', 'acos', 'asin', 'atan', 'atan2', 'ceil', 'clamp', 'cos', 'cosh', 'deg', 'e', 'exp', 'floor', 'fmod', 'frexp', 'huge', 'isfinite', 'isinf', 'isnan', 'ldexp', 'lerp', 'log', 'log10', 'map', 'max', 'min', 'modf', 'nan', 'noise', 'phi', 'pi', 'pow', 'rad', 'random', 'randomseed', 'round', 'sign', 'sin', 'sinh', 'sqrt', 'tan', 'tanh', 'tau'],
+	os: ['clock', 'date', 'difftime', 'exit', 'time'],
+	string: ['byte', 'char', 'find', 'format', 'gmatch', 'gsub', 'len', 'lower', 'match', 'pack', 'packsize', 'rep', 'reverse', 'split', 'sub', 'unpack', 'upper'],
+	table: ['clear', 'clone', 'concat', 'create', 'find', 'foreach', 'foreachi', 'freeze', 'getn', 'insert', 'isfrozen', 'maxn', 'move', 'pack', 'remove', 'sort', 'unpack'],
+	utf8: ['char', 'charpattern', 'codepoint', 'codes', 'len', 'offset'],
+	vector: ['abs', 'angle', 'ceil', 'clamp', 'create', 'cross', 'dot', 'floor', 'lerp', 'magnitude', 'max', 'min', 'normalize', 'one', 'sign', 'zero']
+};
+
 const LUA_GLOBALS:string[] = ['_G', '_VERSION', 'arg', 'script', 'shared'];
 
 export interface LuaMessage
@@ -18,7 +34,7 @@ export interface LuaMessage
 	/**
 	 * See native/luau/LuaCheck.h of the app.
 	 */
-	kind:'E' | 'C' | 'R' | 'W' | 'T' | 'H' | 'A' | 'P' | 'K';
+	kind:'E' | 'C' | 'R' | 'W' | 'T' | 'H' | 'A' | 'P' | 'K' | 'D' | 'I';
 }
 
 interface Text
@@ -44,7 +60,7 @@ interface Call
 
 export function readLuaMessages(output:string):LuaMessage[]
 {
-	return [...output.matchAll(/^([ECRWTHAPK]) (\d+) (\d+) (\d+) (\d+) (.*)$/gm)].map(([, kind, line, column, endLine, endColumn, text]) => ({
+	return [...output.matchAll(/^([ECRWTHAPKDI]) (\d+) (\d+) (\d+) (\d+) (.*)$/gm)].map(([, kind, line, column, endLine, endColumn, text]) => ({
 		start: [Number(line), Number(column)],
 		end: [Number(endLine), Number(endColumn)],
 		text: text!,
@@ -108,7 +124,7 @@ export function findLuaProblems(code:string, output:string, names:ScriptNames, k
 	if (names.lua.length === 0)
 		return [];
 
-	const calls:Problem[] = findCallProblems(code, readCalls(messages, toOffset), names);
+	const calls:Problem[] = [...findCallProblems(code, readCalls(messages, toOffset), names), ...findFieldProblems(messages, toOffset)];
 	// The second ones can make names that aren't visible in the code
 	if (/\b(_G|getfenv|setfenv|loadstring|require)\b/.test(code))
 		return calls;
@@ -126,6 +142,36 @@ export function findLuaProblems(code:string, output:string, names:ScriptNames, k
 			kind === 'C' ? `Shadow Engine and this file have no function "${text}"` : kind === 'R' ? `"${text}" is never set` : null)).filter((problem) => problem !== null),
 		...calls
 	];
+}
+
+/**
+ * Fields that the libraries of Lua, texts or the tables of the file don't have.
+ */
+function findFieldProblems(messages:LuaMessage[], toOffset:(position:[number, number])=>number):Problem[]
+{
+	const own:Set<string> = new Set(messages.filter(({kind}) => kind === 'D').map(({text}) => text));
+
+	return messages.flatMap(({kind, text, start, end}):Problem[] =>
+	{
+		const [, type, owner = '', separator, name = '']:string[] = kind === 'I' && /^([GTS?L])(\w*)([.:])(\w+)$/.exec(text) || [];
+		if (!type || own.has(name))
+			return [];
+
+		const place:[number, number] = [toOffset(start), toOffset(end)];
+		const library:readonly string[] | undefined = type === 'G' && separator === '.' ? LUA_LIBRARIES[owner] : undefined;
+		if (library)
+		{
+			const similar:string | null = findSimilar(name, library, true);
+
+			return library.includes(name) ? [] : [{start: place[0], end: place[1], message: `Lua has no "${owner}.${name}"${similar ? `, did you mean "${similar}"?` : ''}`, isError: true}];
+		}
+
+		// The other ones could come from another script
+		const others:readonly string[] | null = separator === ':' ? type === 'T' ? null : LUA_LIBRARIES['string']! : type === 'T' ? [...own] : null;
+		const similar:string | null = others && !others.includes(name) ? findSimilar(name, others, true) : null;
+
+		return similar ? [{start: place[0], end: place[1], message: `"${name}" doesn't exist, did you mean "${similar}"?`, isError: false}] : [];
+	});
 }
 
 function readCalls(messages:LuaMessage[], toOffset:(position:[number, number])=>number):Call[]

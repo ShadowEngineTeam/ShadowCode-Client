@@ -38,7 +38,10 @@ export async function askBeforeClosing(bridge:Bridge):Promise<void>
 	await bridge.request('window.askBeforeClosing');
 }
 
-async function canClose():Promise<boolean>
+/**
+ * Asks about unsaved files.
+ */
+export async function canClose():Promise<boolean>
 {
 	const workingCopies:IWorkingCopyService = await getService(IWorkingCopyService);
 	const unsaved:IWorkingCopy[] = [...workingCopies.dirtyWorkingCopies];

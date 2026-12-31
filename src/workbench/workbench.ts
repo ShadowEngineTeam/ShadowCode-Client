@@ -1,4 +1,5 @@
 import { initialize } from '@codingame/monaco-vscode-api';
+import { ColorScheme } from '@codingame/monaco-vscode-api/vscode/vs/platform/theme/common/theme';
 import { registerCustomProvider } from '@codingame/monaco-vscode-files-service-override';
 import '@codingame/monaco-vscode-json-default-extension';
 import '@codingame/monaco-vscode-lua-default-extension';
@@ -17,6 +18,7 @@ import { phoneSettings } from '../mobile/settings';
 import { defaultSettings, extensionsGallery } from './defaults';
 import { prepareExtensionFiles } from './extensionFiles';
 import { prepareNodeExtensions } from '../node/extensions';
+import { completeMenus } from './menus';
 import { createServices } from './services';
 import './watermark.css';
 import { registerUnpacked } from './vsix';
@@ -33,18 +35,32 @@ export async function openWorkbench(container:HTMLElement, bridge:Bridge, app:Ap
 
 	await registerUnpacked(bridge);
 	prepareNodeExtensions(bridge, app);
-	await initialize(await createServices(), container, {
+	await initialize(await createServices(bridge, app), container, {
 		configurationDefaults: isPhone ? {...defaultSettings, ...phoneSettings} : defaultSettings,
 		productConfiguration: {nameShort: 'Shadow Code', nameLong: 'Shadow Code', extensionsGallery},
+		// Until the chosen one was loaded, or it would be a bright one for a moment
+		initialColorTheme: {themeType: ColorScheme.DARK},
 		secretStorageProvider: createSecretStorage(bridge, app),
 		workspaceProvider: {
 			trusted: true,
-			workspace: {folderUri: toFileUri(app.root)},
-			// Each window belongs to one mod
-			open: async () => false
+			// Phones have their own start screen on top of an empty one
+			workspace: app.hasFolder || isPhone ? {folderUri: toFileUri(app.root)} : undefined,
+			// Each window has one folder, so only closing it is possible
+			async open(workspace)
+			{
+				if (workspace || isPhone || !app.hasFolder)
+					return false;
+
+				await bridge.request('project.close');
+				location.reload();
+
+				return true;
+			}
 		}
 	});
 
+	if (!isPhone)
+		await completeMenus();
 	registerImageViewer();
 	followOutsideChanges(bridge, disk);
 }

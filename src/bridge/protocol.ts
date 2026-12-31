@@ -1,7 +1,7 @@
 /**
  * Has to match Bridge.PROTOCOL_VERSION in source/bridge/Bridge.hx
  */
-export const PROTOCOL_VERSION:number = 13;
+export const PROTOCOL_VERSION:number = 14;
 
 /**
  * Of Shadow Code, the default of android/app/build.gradle has to match
@@ -140,6 +140,19 @@ export interface Requests
 	/**
 	 * Without a folder it opens none.
 	 */
+	/**
+	 * On computers, with the dialog of the system. The page has to reload when one was opened.
+	 */
+	'project.choose':{ params:void; result:{ opened:boolean } };
+	'project.close':{ params:void; result:null };
+	'terminal.shell':{ params:void; result:{ path:string } };
+	'terminal.start':{ params:{ id:number; program:string; folder:string; columns:number; rows:number }; result:{ pid:number } };
+	/**
+	 * With what's typed as the body.
+	 */
+	'terminal.write':{ params:{ id:number }; result:null };
+	'terminal.resize':{ params:{ id:number; columns:number; rows:number }; result:null };
+	'terminal.stop':{ params:{ id:number }; result:null };
 	'project.open':{ params:{ folder:string; mod:string | null }; result:null };
 	'scripts.checkLua':{ params:Record<string, never>; result:string };
 	'scripts.checkHScript':{ params:Record<string, never>; result:HScriptCheck };
@@ -168,6 +181,8 @@ export interface Events
 	'documents.asked':{ id:number; method:string; params:object };
 	'fs.changed':FileChange[];
 	'fs.missedChanges':null;
+	'terminal.output':{ id:number };
+	'terminal.exit':{ id:number; code:number };
 	'haxe.output':{ id:number; stream:'stdout' | 'stderr' };
 	'haxe.exit':{ id:number; code:number | null };
 	'window.closeAsked':null;

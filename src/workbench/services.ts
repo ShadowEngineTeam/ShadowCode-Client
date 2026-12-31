@@ -25,14 +25,19 @@ import textmate from '@codingame/monaco-vscode-textmate-service-override';
 import theme from '@codingame/monaco-vscode-theme-service-override';
 import workingCopy from '@codingame/monaco-vscode-working-copy-service-override';
 import type { IEditorOverrideServices } from '@codingame/monaco-vscode-api';
+import type { Bridge } from '../bridge/bridge';
+import type { AppInfo } from '../bridge/protocol';
 import { isPhone } from '../mobile/app';
 import { defaultLayout } from './defaults';
 import { diskStorage } from './diskStorage';
 
-export async function createServices():Promise<IEditorOverrideServices>
+export async function createServices(bridge:Bridge, app:AppInfo):Promise<IEditorOverrideServices>
 {
 	// Only one of them can be loaded, both would try to make the layout
 	const layout:{ default:()=>IEditorOverrideServices } = isPhone ? await import('@codingame/monaco-vscode-views-service-override') : await import('@codingame/monaco-vscode-workbench-service-override');
+
+	// Phones have no programs to use in one
+	const terminal = isPhone ? null : await import('@codingame/monaco-vscode-terminal-service-override');
 
 	return {
 		...log(),
@@ -58,6 +63,7 @@ export async function createServices():Promise<IEditorOverrideServices>
 		...search(),
 		...secrets(),
 		...storage({fallbackOverride: defaultLayout, databaseFactories: diskStorage}),
+		...terminal ? terminal.default((await import('./terminal')).createTerminalBackend(bridge, app)) : {},
 		...textmate(),
 		...theme(),
 		...layout.default(),

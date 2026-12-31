@@ -36,6 +36,7 @@
 		"@codingame/monaco-vscode-search-service-override": "^41.0.0",
 		"@codingame/monaco-vscode-secret-storage-service-override": "^41.0.0",
 		"@codingame/monaco-vscode-storage-service-override": "^41.0.0",
+		"@codingame/monaco-vscode-terminal-service-override": "^41.0.0",
 		"@codingame/monaco-vscode-textmate-service-override": "^41.0.0",
 		"@codingame/monaco-vscode-theme-defaults-default-extension": "^41.0.0",
 		"@codingame/monaco-vscode-theme-service-override": "^41.0.0",

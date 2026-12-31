@@ -199,3 +199,14 @@ test('what comes after a dot', () =>
 	expect([...findInsideProperty("getProperty('boyfriend.scale.", table)!.keys()]).toEqual(['x', 'y']);
 	expect(findInsideProperty("setProperty('bo", table)!.has('boyfriend')).toBe(true);
 });
+
+test('fields that Lua and its own tables don\'t have', () =>
+{
+	const code:string = 'local cfg = {speed = 1, names = {}}\ncfg.late = 2\nfunction onUpdate(elapsed)\n\tnCase2 = math.rndom(1,3)\n\tnCase = math.random(1,3)\n\tlocal n = string.frmat(\'%d\', nCase) .. ("x"):uper() .. n:lowr() .. n:foo()\n\ttable.insrt(cfg.names, cfg.speeed + cfg.late + os.clok())\n\tprint(cfg.speed, os.exit, math.huge)\nend\n';
+	// What the app answers for it
+	const output:string = 'A 7 1 7 6 print uuu\nD 0 0 9 0 speed\nD 0 0 9 0 names\nD 1 4 1 8 late\nI 3 15 3 20 Gmath.rndom\nI 4 14 4 20 Gmath.random\nI 5 18 5 23 Gstring.frmat\nI 5 46 5 50 ?:uper\nI 5 58 5 62 Gn:lowr\nI 5 70 5 73 Gn:foo\nI 6 7 6 12 Gtable.insrt\nI 6 17 6 22 Tcfg.names\nI 6 28 6 34 Tcfg.speeed\nI 6 41 6 45 Tcfg.late\nI 6 51 6 55 Gos.clok\nI 7 11 7 16 Tcfg.speed\nI 7 21 7 25 Gos.exit\nI 7 32 7 36 Gmath.huge\nC 7 1 7 6 print\nR 3 10 3 14 math\nR 4 9 4 13 math\nR 5 11 5 17 string\nR 5 56 5 57 n\nR 5 68 5 69 n\nR 6 1 6 6 table\nR 6 48 6 50 os\nR 7 18 7 20 os\nR 7 27 7 31 math\nW 3 1 3 7 nCase2\n';
+	expect(findLuaProblems(code, output, {...names, lua: [{name: 'x'}]}, new Set(['onUpdate', 'nCase', 'nCase2', 'print'])).filter(({message}) => !message.includes('never set')).map(({start, end, message}) => `${code.slice(start, end)}: ${message}`)).toEqual([
+		'rndom: Lua has no "math.rndom", did you mean "random"?', 'frmat: Lua has no "string.frmat", did you mean "format"?', 'uper: "uper" doesn\'t exist, did you mean "upper"?',
+		'lowr: "lowr" doesn\'t exist, did you mean "lower"?', 'insrt: Lua has no "table.insrt", did you mean "insert"?', 'speeed: "speeed" doesn\'t exist, did you mean "speed"?', 'clok: Lua has no "os.clok", did you mean "clock"?'
+	]);
+});

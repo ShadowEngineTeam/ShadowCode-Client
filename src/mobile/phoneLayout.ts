@@ -47,6 +47,11 @@ const MENU:MenuEntry[] = [
 ];
 
 /**
+ * The ones that do something while nothing is open.
+ */
+const STARTS:Set<string> = new Set(['shadowCode.openFile', 'shadowCode.openFolder', 'shadowCode.newMod', 'shadowCode.switchMod', 'shadowCode.extensions', 'shadowCode.settings', 'shadowCode.about', 'workbench.action.showCommands']);
+
+/**
  * The layout for phones: the editor with a bar above and below it, and the files in a drawer.
  */
 export async function createPhoneLayout(app:AppInfo, bridge:Bridge):Promise<void>
@@ -122,6 +127,7 @@ export async function createPhoneLayout(app:AppInfo, bridge:Bridge):Promise<void
 			run(command);
 		});
 		create(button, 'span', '', name);
+		button.classList.toggle('phone-start-entry', STARTS.has(command));
 	}
 
 	function setDrawer(open:boolean):void
@@ -178,6 +184,7 @@ export async function createPhoneLayout(app:AppInfo, bridge:Bridge):Promise<void
 		file.textContent = opened ?? name;
 		if (welcome)
 			welcome.hidden = editors.activeEditor !== undefined;
+		layout.classList.toggle('phone-start', welcome?.hidden === false);
 		const resource = editors.activeEditor?.resource;
 		path.textContent = resource?.scheme === 'file' ? resource.path.replace(`${app.root}/`, '') : '';
 	};

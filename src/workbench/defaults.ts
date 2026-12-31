@@ -25,7 +25,6 @@ export const defaultSettings:Record<string, unknown> = {
  * VSCode elements to hide since they won't be used in here.
  */
 export const defaultLayout:Record<string, unknown> = {
-	'workbench.activity.showAccounts': false,
 	'workspaces.dontPromptToOpen': true,
 	// What a suggestion does, next to the list. Phones have no room for it with the keyboard, an arrow opens it there.
 	expandSuggestionDocs: !isPhone,
