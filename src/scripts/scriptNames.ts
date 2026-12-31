@@ -25,7 +25,7 @@ export interface ScriptCallback
 }
 
 /**
- * Made from the code of the engine, see cppia/ScriptFunctions.hx there.
+ * Made from the code of the engine, see shadowcode/ScriptFunctions.hx there.
  */
 export interface ScriptNames
 {

@@ -13,7 +13,7 @@ export interface TypeInfo
 }
 
 /**
- * What the engine has, see cppia/ScriptTypes.hx there.
+ * What the engine has, see shadowcode/ScriptTypes.hx there.
  */
 export interface EngineTypes
 {
