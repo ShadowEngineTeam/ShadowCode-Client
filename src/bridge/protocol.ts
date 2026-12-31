@@ -1,7 +1,7 @@
 /**
  * Has to match Bridge.PROTOCOL_VERSION in source/bridge/Bridge.hx
  */
-export const PROTOCOL_VERSION:number = 14;
+export const PROTOCOL_VERSION:number = 15;
 
 /**
  * Of Shadow Code, the default of android/app/build.gradle has to match
@@ -69,6 +69,22 @@ export interface FileChange
 {
 	path:string;
 	type:'added' | 'updated' | 'deleted';
+}
+
+export interface ProgramStart
+{
+	id:number;
+	program:string;
+	args:string[];
+	folder:string;
+	/**
+	 * NAME=value
+	 */
+	environment:string[];
+	/**
+	 * Whether `program` is a line for the shell.
+	 */
+	isShell:boolean;
 }
 
 export interface RunResult
@@ -145,6 +161,20 @@ export interface Requests
 	 */
 	'project.choose':{ params:void; result:{ opened:boolean } };
 	'project.close':{ params:void; result:null };
+	/**
+	 * Stops the ones that a page from before started.
+	 */
+	'program.environment':{ params:void; result:Record<string, string> };
+	'program.start':{ params:ProgramStart; result:{ pid:number } };
+	/**
+	 * Waits until it ended, with its input as the body.
+	 */
+	'program.run':{ params:ProgramStart; result:RunResult };
+	/**
+	 * The input is over without a body.
+	 */
+	'program.write':{ params:{ id:number }; result:null };
+	'program.stop':{ params:{ id:number }; result:null };
 	'terminal.shell':{ params:void; result:{ path:string } };
 	'terminal.start':{ params:{ id:number; program:string; folder:string; columns:number; rows:number }; result:{ pid:number } };
 	/**
@@ -181,6 +211,8 @@ export interface Events
 	'documents.asked':{ id:number; method:string; params:object };
 	'fs.changed':FileChange[];
 	'fs.missedChanges':null;
+	'program.output':{ id:number; stream:'stdout' | 'stderr' };
+	'program.exit':{ id:number; code:number };
 	'terminal.output':{ id:number };
 	'terminal.exit':{ id:number; code:number };
 	'haxe.output':{ id:number; stream:'stdout' | 'stderr' };

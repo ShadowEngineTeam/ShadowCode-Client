@@ -9,6 +9,10 @@ export interface NodeOptions
 	platform:string;
 	root:string;
 	userData:string;
+	/**
+	 * The variables of the computer when its programs can be started, null on phones.
+	 */
+	environment:Record<string, string> | null;
 }
 
 export type NodeMessage =

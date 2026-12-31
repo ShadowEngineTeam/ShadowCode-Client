@@ -61,9 +61,14 @@ class NativeProcess extends SimpleTerminalProcess
 		return undefined;
 	}
 
+	private last:Promise<unknown> = Promise.resolve();
+
+	/**
+	 * One after the other, the app answers several requests at once.
+	 */
 	public input(data:string):void
 	{
-		this.bridge.request('terminal.write', {id: this.id}, new TextEncoder().encode(data));
+		this.last = this.last.then(() => this.bridge.request('terminal.write', {id: this.id}, new TextEncoder().encode(data))).catch(() => {});
 	}
 
 	public resize(columns:number, rows:number):void
@@ -82,6 +87,11 @@ class NativeProcess extends SimpleTerminalProcess
 	}
 
 	public clearBuffer():void {}
+
+	/**
+	 * Only where it started, the shell doesn't tell where it went.
+	 */
+	public override refreshProperty:()=>Promise<never> = (async (type:ProcessPropertyType) => type === ProcessPropertyType.Cwd ? this.cwd : undefined) as never;
 }
 
 class NativeBackend extends SimpleTerminalBackend

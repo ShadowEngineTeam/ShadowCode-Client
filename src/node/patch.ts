@@ -69,7 +69,8 @@ service._loadCommonJSModule = async function(extension, module, times)
 
 	const settings:NodeOptions = await options;
 	const own = {location: URI.revive(extension.extensionLocation).toString(true), name: extension.identifier.value};
-	const notice = (text:string):void => channel.postMessage({type: 'notice', extension: own.name, text} satisfies NodeMessage);
+	// Git also works without what it can't do
+	const notice = (text:string):void => own.name === 'vscode.git' ? undefined : channel.postMessage({type: 'notice', extension: own.name, text} satisfies NodeMessage);
 	if (!own.location.startsWith('extension-file:'))
 	{
 		notice('Uninstall it and install it again, its files are missing.');

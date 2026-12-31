@@ -14,6 +14,10 @@ export interface ExtensionFiles
 	 */
 	path:string;
 	/**
+	 * Where it really is, for other programs. Null when it's a part of the page.
+	 */
+	disk:string | null;
+	/**
 	 * Null when there is no such file.
 	 */
 	read(path:string):Uint8Array | null;

@@ -19,6 +19,7 @@ function run(contents:Record<string, string>, onRequest:(method:string, params:a
 {
 	const files = {
 		path: '/ext',
+		disk: '/data/ext',
 		read: (path:string) => contents[path] === undefined ? null : encode(contents[path]),
 		list: (path:string) =>
 		{
@@ -31,7 +32,7 @@ function run(contents:Record<string, string>, onRequest:(method:string, params:a
 	const notices:string[] = [];
 	const ends:(()=>void)[] = [];
 	const node = createModules({
-		program: {options: {requestUrl: '', platform: 'Linux', root: '/mod', userData: '/data'}, extension: {location: '', name: 'test'}, script: '', args: [], env: {}, folder: '/mod'},
+		program: {options: {requestUrl: '', platform: 'Linux', root: '/mod', userData: '/data', environment: null}, extension: {location: '', name: 'test'}, script: '', args: [], env: {}, folder: '/mod'},
 		request: onRequest as never,
 		files,
 		sounds: {
@@ -49,6 +50,17 @@ function run(contents:Record<string, string>, onRequest:(method:string, params:a
 
 	return {notices, exports: createLoader(files, node)('/ext/out/main'), played, end: () => ends.forEach((end) => end())};
 }
+
+test('programs of the computer', () =>
+{
+	const isFile = (path:string):boolean => ['a.ogg', 'cli.js'].includes(path);
+	expect(readCommand('git', ['add', 'a.ogg'], isFile, true).kind).toBe('unknown');
+	expect(readCommand('git add a.ogg', [], isFile, true).kind).toBe('unknown');
+	expect(readCommand('which git', [], isFile, true).kind).toBe('unknown');
+	expect(readCommand('which git', [], isFile)).toEqual({kind: 'answer', code: 1, output: ''});
+	expect(readCommand('C:\\Windows\\powershell.EXE', ['-c', "(New-Object Media.SoundPlayer 'a.ogg').PlaySync()"], isFile, true).kind).toBe('sound');
+	expect(readCommand('node', ['cli.js'], isFile, true).kind).toBe('program');
+});
 
 test('an extension with several files plays its sound', async () =>
 {

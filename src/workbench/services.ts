@@ -36,12 +36,12 @@ export async function createServices(bridge:Bridge, app:AppInfo):Promise<IEditor
 	// Only one of them can be loaded, both would try to make the layout
 	const layout:{ default:()=>IEditorOverrideServices } = isPhone ? await import('@codingame/monaco-vscode-views-service-override') : await import('@codingame/monaco-vscode-workbench-service-override');
 
-	// Phones have no programs to use in one
-	const terminal = isPhone ? null : await import('@codingame/monaco-vscode-terminal-service-override');
+	const computer:IEditorOverrideServices = isPhone ? {} : await (await import('./computerServices')).createComputerServices(bridge, app);
 
 	return {
 		...log(),
 		...authentication(),
+		...computer,
 		...configuration(),
 		...dialogs(),
 		...environment(),
@@ -63,7 +63,6 @@ export async function createServices(bridge:Bridge, app:AppInfo):Promise<IEditor
 		...search(),
 		...secrets(),
 		...storage({fallbackOverride: defaultLayout, databaseFactories: diskStorage}),
-		...terminal ? terminal.default((await import('./terminal')).createTerminalBackend(bridge, app)) : {},
 		...textmate(),
 		...theme(),
 		...layout.default(),

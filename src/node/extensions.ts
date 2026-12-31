@@ -3,8 +3,10 @@ import type { IGalleryExtension, ILocalExtension } from '@codingame/monaco-vscod
 import { IWorkbenchExtensionManagementService } from '@codingame/monaco-vscode-api/vscode/vs/workbench/services/extensionManagement/common/extensionManagement.service';
 import type { IExtensionManifest } from '@codingame/monaco-vscode-api/vscode/vs/platform/extensions/common/extensions';
 import { ExtensionManifestPropertiesService } from '@codingame/monaco-vscode-api/vscode/vs/workbench/services/extensions/common/extensionManifestPropertiesService';
+import { ExtensionsProposedApi } from '@codingame/monaco-vscode-extensions-service-override/vscode/vs/workbench/services/extensions/common/extensionsProposedApi';
 import type { Bridge } from '../bridge/bridge';
 import type { AppInfo } from '../bridge/protocol';
+import { isPhone } from '../mobile/app';
 import { CHANNEL, type NodeMessage } from './channel';
 
 const WEB_TAG:string = '__web_extension';
@@ -21,6 +23,9 @@ interface RawExtension
 export function prepareNodeExtensions(bridge:Bridge, app:AppInfo):void
 {
 	answerWorker(bridge, app);
+
+	// Microsoft has a list of who can use new things before everyone else, GitHub Pull Requests is on it
+	ExtensionsProposedApi.prototype.updateEnabledApiProposals = () => {};
 
 	const properties:ExtensionManifestPropertiesService = ExtensionManifestPropertiesService.prototype;
 	const {canExecuteOnWeb, getExtensionKind}:ExtensionManifestPropertiesService = properties;
@@ -113,11 +118,13 @@ function answerWorker(bridge:Bridge, app:AppInfo):void
 					return;
 
 				isWaiting = false;
+				const environment:Record<string, string> | null = isPhone ? null : await bridge.request('program.environment');
 				channel.postMessage({type: 'options', options: {
 					requestUrl: bridge.url.replace('ws:', 'http:').replace('/bridge?', '/bridge/request?'),
 					platform: app.platform,
 					root: app.root,
-					userData: app.userData
+					userData: app.userData,
+					environment
 				}} satisfies NodeMessage);
 				break;
 			case 'play':

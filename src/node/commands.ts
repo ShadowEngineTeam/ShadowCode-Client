@@ -26,18 +26,20 @@ function splitWords(text:string):string[]
 }
 
 /**
- * There are no other programs to start. But most of the extensions that start one play a sound with it, or start another file of their own.
+ * Most of the extensions that start a program play a sound with it, or start another file of their own.
+ *
+ * @param hasPrograms Whether unknown ones can be started, phones don't have any.
  */
-export function readCommand(command:string, args:string[], isFile:(path:string)=>boolean):Command
+export function readCommand(command:string, args:string[], isFile:(path:string)=>boolean, hasPrograms:boolean = false):Command
 {
 	const text:string = [command, ...args].join(' ');
 	const [program = '', ...words]:string[] = args.length > 0 ? [command, ...args] : isFile(command) ? [command] : splitWords(command);
 	const lookup:RegExpMatchArray | null = /^\s*(?:command -v|which|where(?:\.exe)?)\s+["']?([\w.-]+)/.exec(text);
-	if (lookup)
+	const isImitated:boolean = lookup !== null && (lookup[1] === 'node' || PLAYERS.includes(lookup[1]!));
+	if (lookup && (isImitated || !hasPrograms))
 	{
-		const isThere:boolean = lookup[1] === 'node' || PLAYERS.includes(lookup[1]!);
 
-		return {kind: 'answer', code: isThere ? 0 : 1, output: isThere ? `/usr/bin/${lookup[1]}` : ''};
+		return {kind: 'answer', code: isImitated ? 0 : 1, output: isImitated ? `/usr/bin/${lookup[1]}` : ''};
 	}
 
 	if (/(^|[\\/])node(\.exe)?$/.test(program))
@@ -53,6 +55,11 @@ export function readCommand(command:string, args:string[], isFile:(path:string)=
 	// Programs of extensions stop by themselves
 	if (/(^|[\\/])(terminateProcess\.sh|taskkill(\.exe)?|p?kill)$/.test(program))
 		return {kind: 'answer', code: 0, output: ''};
+
+	// Git and others can be about a sound without playing it
+	const name:string = /([^\\/]*?)(\.exe)?$/i.exec(program)![1]!.toLowerCase();
+	if (hasPrograms && !PLAYERS.includes(name))
+		return {kind: 'unknown', program: args.length > 0 ? command : program};
 
 	const paths:string[] = [
 		...args,

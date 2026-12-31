@@ -5,6 +5,8 @@ import '@codingame/monaco-vscode-json-default-extension';
 import '@codingame/monaco-vscode-lua-default-extension';
 import '@codingame/monaco-vscode-theme-defaults-default-extension';
 import '@codingame/monaco-vscode-theme-seti-default-extension';
+// Only what views say while they're empty, not the tutorials
+import '@codingame/monaco-vscode-welcome-service-override/vscode/vs/workbench/contrib/welcomeViews/common/viewsWelcome.contribution';
 import 'vscode/localExtensionHost';
 import type { Bridge } from '../bridge/bridge';
 import type { AppInfo } from '../bridge/protocol';
@@ -35,6 +37,8 @@ export async function openWorkbench(container:HTMLElement, bridge:Bridge, app:Ap
 
 	await registerUnpacked(bridge);
 	prepareNodeExtensions(bridge, app);
+	if (!isPhone)
+		await (await import('./git')).registerGit();
 	await initialize(await createServices(bridge, app), container, {
 		configurationDefaults: isPhone ? {...defaultSettings, ...phoneSettings} : defaultSettings,
 		productConfiguration: {nameShort: 'Shadow Code', nameLong: 'Shadow Code', extensionsGallery},
@@ -60,7 +64,10 @@ export async function openWorkbench(container:HTMLElement, bridge:Bridge, app:Ap
 	});
 
 	if (!isPhone)
+	{
 		await completeMenus();
+		await (await import('./git')).askForTrust();
+	}
 	registerImageViewer();
 	followOutsideChanges(bridge, disk);
 }

@@ -53,7 +53,7 @@ export async function registerAccount(api:typeof vscode, bridge:Bridge):Promise<
 		publisher: 'vscode',
 		version: '1.0.0',
 		engines: {vscode: '*'},
-		contributes: {authentication: [{id: 'github', label: 'GitHub'}]}
+		contributes: {authentication: [{id: 'github', label: 'GitHub'}, {id: 'github-enterprise', label: 'GitHub Enterprise'}]}
 	}, ExtensionHostKind.LocalProcess).getApi();
 	const changes:vscode.EventEmitter<vscode.AuthenticationProviderAuthenticationSessionsChangeEvent> = new own.EventEmitter();
 	const toSession = ({name, token}:Account, scopes:readonly string[] = []):vscode.AuthenticationSession => ({id: 'github', accessToken: token, account: {id: name, label: name}, scopes});
@@ -76,6 +76,13 @@ export async function registerAccount(api:typeof vscode, bridge:Bridge):Promise<
 		},
 		removeSession: signOut
 	}, {supportsMultipleAccounts: false});
+	// Pull Requests waits for this one too, and doesn't start without it
+	own.authentication.registerAuthenticationProvider('github-enterprise', 'GitHub Enterprise', {
+		onDidChangeSessions: new own.EventEmitter<vscode.AuthenticationProviderAuthenticationSessionsChangeEvent>().event,
+		getSessions: async () => [],
+		createSession: async () => { throw new Error('Shadow Code can only sign in to github.com'); },
+		removeSession: async () => {}
+	});
 }
 
 /**

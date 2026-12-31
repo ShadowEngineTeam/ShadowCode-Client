@@ -78,16 +78,33 @@ async function forEach<T>(entries:T[], run:(entry:T)=>Promise<void>):Promise<voi
 /**
  * The installed files, for the worker that runs them.
  */
-export function createFiles({location}:ProgramSettings['extension'], {userData}:NodeOptions, request:SyncRequest):ExtensionFiles
+export function createFiles({location}:ProgramSettings['extension'], {userData, requestUrl}:NodeOptions, request:SyncRequest):ExtensionFiles
 {
 	const path:string = decodeURIComponent(new URL(location).pathname).replace(/\/$/, '');
+	if (!location.startsWith('extension-file://installed/'))
+		return {path, disk: null, read: (name) => readIncluded(name, requestUrl), list: () => null};
+
 	const toDisk = (name:string):string => `${userData}/User/extensions${name}`;
 
 	return {
 		path,
+		disk: toDisk(path),
 		read: (name) => attempt(() => request('fs.readFile', {path: toDisk(name)})),
 		list: (name) => attempt(() => request('fs.readDir', {path: toDisk(name)}).map((entry) => ({name: entry.name, isFolder: entry.type === 'directory'})))
 	};
+}
+
+/**
+ * The one for Git comes with the page, see registerGit.
+ */
+function readIncluded(name:string, requestUrl:string):Uint8Array | null
+{
+	const http:XMLHttpRequest = new XMLHttpRequest();
+	http.open('GET', new URL(name, requestUrl), false);
+	http.responseType = 'arraybuffer';
+	http.send();
+
+	return http.status === 200 ? new Uint8Array(http.response) : null;
 }
 
 function attempt<T>(run:()=>T):T | null

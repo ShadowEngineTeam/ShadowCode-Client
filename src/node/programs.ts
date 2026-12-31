@@ -33,6 +33,11 @@ export type FromProgram =
 	| { type:'output'; stream:'stdout' | 'stderr'; data:Uint8Array }
 	| { type:'error'; message:string; stack?:string }
 	| { type:'exit'; code:number }
+	/**
+	 * Only real ones, there was one with this name or there wasn't.
+	 */
+	| { type:'started' }
+	| { type:'missing' }
 	| { type:'notice'; text:string }
 	/**
 	 * Only the first worker can talk to the page.

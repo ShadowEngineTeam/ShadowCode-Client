@@ -17,6 +17,9 @@ export const defaultSettings:Record<string, unknown> = {
 	'extensions.showRecommendationsOnlyOnDemand': true,
 	'files.autoSave': 'off',
 	'files.exclude': {'**/.git': true, '**/.DS_Store': true, '**/Thumbs.db': true, '.shadowcode': true},
+	// Both need a file that Git starts, which has to talk to us then. Git asks for logins with a window of its own.
+	'git.useIntegratedAskPass': false,
+	'git.useEditorAsCommitInput': false,
 	'window.menuBarVisibility': 'classic',
 	'window.title': '${rootName}${separator}${dirty}${activeEditorShort}'
 };

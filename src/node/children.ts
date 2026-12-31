@@ -3,6 +3,7 @@ import type { NodeOptions } from './channel';
 import { type Command, readCommand } from './commands';
 import { type Callback, createError, splitCallback } from './errors';
 import { type FromProgram, type ProgramSettings, startProgram, type ToProgram } from './programs';
+import type { RealPrograms, StartSettings } from './realPrograms';
 import type { StreamModule } from './streams';
 import { EventEmitter } from './streams';
 
@@ -25,6 +26,14 @@ export interface ChildSettings
 	resolve(path:string, folder?:string):string;
 	getFolder():string;
 	env:Record<string, string>;
+	/**
+	 * Null when only imitated ones can be started.
+	 */
+	programs:RealPrograms | null;
+	/**
+	 * Other programs need the real path of files that belong to the extension.
+	 */
+	toReal(text:string):string;
 }
 
 interface StartOptions
@@ -35,6 +44,9 @@ interface StartOptions
 	silent?:boolean;
 	encoding?:string;
 	signal?:AbortSignal;
+	timeout?:number;
+	shell?:boolean | string;
+	input?:string | Uint8Array;
 }
 
 export const EXECUTABLE:string = '/usr/bin/node';
@@ -45,14 +57,14 @@ export const VERSION:string = '22.0.0';
  */
 export function createChildren(settings:ChildSettings, {Readable, Writable}:StreamModule):{ childProcess:object; Thread:unknown }
 {
-	const {sounds, notice}:ChildSettings = settings;
+	const {sounds, notice, programs, toReal}:ChildSettings = settings;
 	const nothing = ():void => {};
 
 	const createOutput = ():any => new Readable({read: nothing});
 
 	function open(script:string, args:string[], {cwd, env}:StartOptions, onMessage:(message:FromProgram)=>void, thread?:{ data:unknown }):ReturnType<typeof startProgram>
 	{
-		const folder:string = cwd ? settings.resolve(cwd instanceof URL ? decodeURIComponent(cwd.pathname) : cwd) : settings.getFolder();
+		const folder:string = getFolder(cwd);
 		const stops:Map<string, ()=>void> = new Map();
 		const program = startProgram({
 			options: settings.options,
@@ -77,6 +89,24 @@ export function createChildren(settings:ChildSettings, {Readable, Writable}:Stre
 		return program;
 	}
 
+	const getFolder = (cwd:StartOptions['cwd']):string => cwd ? settings.resolve(cwd instanceof URL ? decodeURIComponent(cwd.pathname) : cwd) : settings.getFolder();
+
+	/**
+	 * @param isLine Whether it's written like in a terminal.
+	 */
+	function getSettings(program:string, args:string[], {cwd, env, shell}:StartOptions, isLine:boolean):StartSettings
+	{
+		const isShell:boolean = isLine || Boolean(shell);
+
+		return {
+			program: toReal(isShell ? [program, ...args].join(' ') : program),
+			args: isShell ? [] : args.map(toReal),
+			folder: toReal(getFolder(cwd)),
+			environment: Object.fromEntries(Object.entries(env ?? settings.env).map(([name, value]) => [name, value === undefined ? undefined : toReal(String(value))])),
+			isShell
+		};
+	}
+
 	/**
 	 * What a started program looks like.
 	 */
@@ -95,8 +125,9 @@ export function createChildren(settings:ChildSettings, {Readable, Writable}:Stre
 		public connected:boolean;
 		private stop:()=>void = nothing;
 		private program:ReturnType<typeof startProgram> | null = null;
+		private readonly isReal:boolean;
 
-		public constructor(command:Command, file:string, args:string[], start:StartOptions, private readonly hasMessages:boolean)
+		public constructor(command:Command, file:string, args:string[], start:StartOptions, private readonly hasMessages:boolean, isLine:boolean = false)
 		{
 			super();
 
@@ -122,6 +153,15 @@ export function createChildren(settings:ChildSettings, {Readable, Writable}:Stre
 			}) : null;
 			this.stdio = [this.stdin, this.stdout, this.stderr];
 			start.signal?.addEventListener('abort', () => this.kill());
+			if (start.timeout)
+				setTimeout(() => this.exitCode === null && this.signalCode === null && this.kill(), start.timeout);
+			this.isReal = command.kind === 'unknown' && programs !== null;
+			if (this.isReal)
+			{
+				this.program = programs!.start(getSettings(file, args, start, isLine), (message) => this.receive(message));
+				if (!this.stdin)
+					this.program.send({type: 'input', data: null});
+			}
 
 			if (command.kind === 'program')
 			{
@@ -173,12 +213,15 @@ export function createChildren(settings:ChildSettings, {Readable, Writable}:Stre
 
 		private run(command:Command):void
 		{
+			// Says it itself
+			if (this.isReal)
+				return;
+
 			switch (command.kind)
 			{
 				case 'unknown':
 					notice(`It wanted to start "${command.program}". Other programs can't run here, so a part of it won't work.`);
-					this.emit('error', createError('ENOENT', `spawn ${command.program} ENOENT`, {syscall: `spawn ${command.program}`, path: command.program, spawnargs: this.spawnargs.slice(1)}));
-					this.end(-2, null);
+					this.miss(command.program);
 					break;
 				case 'answer':
 					this.emit('spawn');
@@ -197,10 +240,22 @@ export function createChildren(settings:ChildSettings, {Readable, Writable}:Stre
 			}
 		}
 
+		private miss(program:string):void
+		{
+			this.emit('error', createError('ENOENT', `spawn ${program} ENOENT`, {syscall: `spawn ${program}`, path: program, spawnargs: this.spawnargs.slice(1)}));
+			this.end(-2, null);
+		}
+
 		private receive(message:FromProgram):void
 		{
 			switch (message.type)
 			{
+				case 'started':
+					this.emit('spawn');
+					break;
+				case 'missing':
+					this.miss(this.spawnfile);
+					break;
 				case 'message':
 					if (this.hasMessages)
 						this.emit('message', message.message);
@@ -237,11 +292,11 @@ export function createChildren(settings:ChildSettings, {Readable, Writable}:Stre
 	}
 
 	const read = (program:string, args:string[], start:StartOptions = {}):Command =>
-		readCommand(program, args, (path) => settings.exists(start.cwd ? settings.resolve(path, String(start.cwd)) : path));
+		readCommand(program, args, (path) => settings.exists(start.cwd ? settings.resolve(path, String(start.cwd)) : path), programs !== null);
 
-	function run(program:string, args:string[], start:StartOptions, callback:Callback | null):ChildProcess
+	function run(program:string, args:string[], start:StartOptions, callback:Callback | null, isLine:boolean = false):ChildProcess
 	{
-		const started:ChildProcess = new ChildProcess(read(program, args, start), program, args, start, false);
+		const started:ChildProcess = new ChildProcess(read(program, args, start), program, args, start, false, isLine);
 		if (!callback)
 			return started;
 
@@ -264,9 +319,16 @@ export function createChildren(settings:ChildSettings, {Readable, Writable}:Stre
 		return started;
 	}
 
-	function runNow(program:string, args:string[], start:StartOptions = {}):{ status:number | null; error?:Error; output:string }
+	function runNow(program:string, args:string[], start:StartOptions = {}, isLine:boolean = false):{ status:number | null; error?:Error; output:string; errors?:string }
 	{
 		const command:Command = read(program, args, start);
+		if (command.kind === 'unknown' && programs)
+		{
+			const result = programs.run(getSettings(program, args, start, isLine), start.input === undefined ? undefined : new Uint8Array(Buffer.from(start.input as string)));
+
+			return result ? {status: result.code, output: result.output, errors: result.errors} : {status: null, output: '', error: createError('ENOENT', `spawnSync ${program} ENOENT`, {syscall: `spawnSync ${program}`, path: program})};
+		}
+
 		switch (command.kind)
 		{
 			case 'sound':
@@ -282,11 +344,11 @@ export function createChildren(settings:ChildSettings, {Readable, Writable}:Stre
 		}
 	}
 
-	function runOrThrow(program:string, args:string[], start:StartOptions = {}):unknown
+	function runOrThrow(program:string, args:string[], start:StartOptions = {}, isLine:boolean = false):unknown
 	{
-		const {status, error, output} = runNow(program, args, start);
+		const {status, error, output, errors = ''} = runNow(program, args, start, isLine);
 		if (status !== 0)
-			throw error ?? Object.assign(new Error(`Command failed: ${program}`), {status, stdout: Buffer.alloc(0), stderr: Buffer.alloc(0)});
+			throw error ?? Object.assign(new Error(`Command failed: ${program}\n${errors}`), {status, stdout: Buffer.from(output), stderr: Buffer.from(errors)});
 
 		return start.encoding && start.encoding !== 'buffer' ? output : Buffer.from(output);
 	}
@@ -309,7 +371,7 @@ export function createChildren(settings:ChildSettings, {Readable, Writable}:Stre
 		{
 			const [, start, callback] = split(all);
 
-			return run(command, [], start, callback);
+			return run(command, [], start, callback, true);
 		},
 		execFile: (program:string, ...all:any[]) => run(program, ...split(all)),
 		execFileSync: (program:string, ...all:any[]) =>
@@ -318,7 +380,7 @@ export function createChildren(settings:ChildSettings, {Readable, Writable}:Stre
 
 			return runOrThrow(program, args, start);
 		},
-		execSync: (command:string, start?:StartOptions) => runOrThrow(command, [], start),
+		execSync: (command:string, start?:StartOptions) => runOrThrow(command, [], start, true),
 		fork: (script:string | URL, ...all:any[]) =>
 		{
 			const [args, start] = split(all);
@@ -334,10 +396,10 @@ export function createChildren(settings:ChildSettings, {Readable, Writable}:Stre
 		spawnSync: (program:string, ...all:any[]) =>
 		{
 			const [args, start] = split(all);
-			const {status, error, output} = runNow(program, args, start);
+			const {status, error, output, errors = ''} = runNow(program, args, start);
 			const convert = (text:string):unknown => start.encoding && start.encoding !== 'buffer' ? text : Buffer.from(text);
 
-			return {pid: 0, status, signal: null, stdout: convert(output), stderr: convert(''), output: [null, convert(output), convert('')], ...(error ? {error} : {})};
+			return {pid: 0, status, signal: null, stdout: convert(output), stderr: convert(errors), output: [null, convert(output), convert(errors)], ...(error ? {error} : {})};
 		}
 	};
 

@@ -9,7 +9,9 @@ import { createCompression } from './compression';
 import { createError } from './errors';
 import { createFileSystem, type ExtensionFiles, type FileSystem } from './fileSystem';
 import { createCrypto } from './hashes';
+import type { NodeOptions } from './channel';
 import type { ProgramSettings } from './programs';
+import { createRealPrograms } from './realPrograms';
 import stream, { consumers, EventEmitter, web } from './streams';
 import { createWeb } from './web';
 
@@ -51,9 +53,9 @@ export interface NodeModules
 const nothing = ():void => {};
 
 /**
- * Also on Windows, extensions write scripts for PowerShell there to play a sound.
+ * Without programs also on Windows, extensions write scripts for PowerShell there to play a sound.
  */
-const getPlatform = (platform:string):string => platform === 'Mac' ? 'darwin' : 'linux';
+const getPlatform = ({platform, environment}:NodeOptions):string => platform === 'Mac' ? 'darwin' : platform === 'Windows' && environment ? 'win32' : 'linux';
 
 const SIGNALS:Record<string, number> = {SIGHUP: 1, SIGINT: 2, SIGQUIT: 3, SIGKILL: 9, SIGTERM: 15};
 
@@ -65,7 +67,7 @@ export function createModules({program, request, files, sounds, notice, log, hos
 	const {options}:ProgramSettings = program;
 	const path:typeof posix = options.platform === 'Windows' ? win32 : posix;
 	const temporary:string = `${options.userData}/tmp`;
-	const platform:string = getPlatform(options.platform);
+	const platform:string = getPlatform(options);
 	let folder:string = program.folder;
 
 	function resolve(text:string, from:string = folder):string
@@ -79,10 +81,15 @@ export function createModules({program, request, files, sounds, notice, log, hos
 	}
 
 	const fs:FileSystem = createFileSystem(request, files, resolve, stream);
-	const env:Record<string, string> = {HOME: options.userData, USERPROFILE: options.userData, PATH: '/usr/bin', LANG: 'en_US.UTF-8', TMPDIR: temporary, ...program.env};
+	// Nothing could answer when Git asks in a terminal
+	const defaults:Record<string, string> = options.environment ? {...options.environment, GIT_TERMINAL_PROMPT: '0'} : {HOME: options.userData, USERPROFILE: options.userData, PATH: '/usr/bin', LANG: 'en_US.UTF-8', TMPDIR: temporary};
+	const env:Record<string, string> = platform === 'win32' ? ignoreCase({...defaults, ...program.env}) : {...defaults, ...program.env};
+	const {disk}:ExtensionFiles = files;
 	const {childProcess, Thread} = createChildren({
 		options, sounds, notice, env, resolve,
 		extension: program.extension,
+		programs: options.environment ? createRealPrograms(options, request) : null,
+		toReal: (text) => disk === null ? text : [files.path, files.path.replaceAll('/', '\\')].reduce((real, own) => real.replaceAll(own, disk), text),
 		exists: fs.exists,
 		read: fs.read,
 		getFolder: () => folder
@@ -571,7 +578,7 @@ export function createModules({program, request, files, sounds, notice, log, hos
 			return temporary;
 		},
 		totalmem: () => 4e9,
-		type: () => platform === 'darwin' ? 'Darwin' : 'Linux',
+		type: () => ({darwin: 'Darwin', win32: 'Windows_NT'})[platform] ?? 'Linux',
 		uptime: () => performance.now() / 1000,
 		userInfo: () => ({username: 'user', uid: 1000, gid: 1000, shell: null, homedir: options.userData}),
 		version: () => ''
@@ -683,6 +690,21 @@ export function createModules({program, request, files, sounds, notice, log, hos
 		globals: {process, Buffer, global: self, ...timers},
 		setLoader: (create) => createRequire = create
 	};
+}
+
+/**
+ * Windows doesn't care how the names of variables are written.
+ */
+function ignoreCase(variables:Record<string, string>):Record<string, string>
+{
+	const find = (name:string | symbol):string | symbol => typeof name !== 'string' || Object.hasOwn(variables, name) ? name : Object.keys(variables).find((other) => other.toLowerCase() === name.toLowerCase()) ?? name;
+
+	return new Proxy(variables, {
+		get: (target, name) => Reflect.get(target, find(name)),
+		set: (target, name, value) => Reflect.set(target, find(name), value),
+		has: (target, name) => Reflect.has(target, find(name)),
+		deleteProperty: (target, name) => Reflect.deleteProperty(target, find(name))
+	});
 }
 
 /**
