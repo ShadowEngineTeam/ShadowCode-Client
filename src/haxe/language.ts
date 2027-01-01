@@ -3,6 +3,7 @@ import haxeGrammar from './grammars/haxe.tmLanguage.json?url';
 import argumentGrammar from './grammars/haxeArgument.tmLanguage.json?url';
 import typeGrammar from './grammars/haxeType.tmLanguage.json?url';
 import hxmlGrammar from './grammars/hxml.tmLanguage.json?url';
+import hscriptIcon from './hscript.svg?url';
 import settings from './settings.json';
 
 const brackets:string[][] = [['{', '}'], ['[', ']'], ['(', ')']];
@@ -74,7 +75,14 @@ const hxmlConfiguration:object = {comments: {lineComment: '#'}};
 export const contributes:IExtensionManifest['contributes'] = {
 	languages: [
 		{id: 'haxe', extensions: ['.hx'], aliases: ['Haxe'], configuration: './haxe.configuration.json'},
-		{id: 'hscript', extensions: ['.hscript', '.hxs', '.hxc'], aliases: ['HScript'], configuration: './haxe.configuration.json'},
+		{
+			id: 'hscript',
+			extensions: ['.hscript', '.hxs', '.hxc'],
+			aliases: ['HScript'],
+			configuration: './haxe.configuration.json',
+			// The one of Haxe, the icon theme has none for .hscript and .hxc
+			icon: {light: './hscript.svg', dark: './hscript.svg'}
+		},
 		// The extension of VS Code only knows .lua
 		{id: 'lua', extensions: ['.luau']},
 		{id: 'hxml', extensions: ['.hxml'], aliases: ['HXML'], configuration: './hxml.configuration.json'},
@@ -135,6 +143,7 @@ export const files:Record<string, string> = {
 	'./hxml.tmLanguage.json': new URL(hxmlGrammar, location.href).href,
 	'./haxeType.tmLanguage.json': new URL(typeGrammar, location.href).href,
 	'./haxeArgument.tmLanguage.json': new URL(argumentGrammar, location.href).href,
+	'./hscript.svg': new URL(hscriptIcon, location.href).href,
 	'./haxe.configuration.json': toUrl(haxeConfiguration),
 	'./hxml.configuration.json': toUrl(hxmlConfiguration)
 };
