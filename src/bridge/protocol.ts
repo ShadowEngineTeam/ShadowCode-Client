@@ -6,7 +6,7 @@ export const PROTOCOL_VERSION:number = 16;
 /**
  * Of Shadow Code, releases use it too. The default of android/app/build.gradle has to match.
  */
-export const VERSION:string = '1.1.0';
+export const VERSION:string = '1.1.1';
 
 export type FileType = 'file' | 'directory';
 
