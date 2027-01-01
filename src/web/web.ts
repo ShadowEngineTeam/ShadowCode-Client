@@ -1,3 +1,6 @@
+import type { Bridge } from '../bridge/bridge';
+import type { AppInfo } from '../bridge/protocol';
+
 /**
  * Without an app around it, the page has all of Shadow Code itself. It's next to the web version of the game, and uses the same files.
  */
@@ -27,6 +30,25 @@ export function getMod():string
 
 	// It becomes a folder
 	return /[\\/]|^\.*$/.test(mod) ? '' : mod;
+}
+
+/**
+ * Shows the folder of the mod with its code. No other program can open it in a browser.
+ *
+ * @return The file that lists both, null when the mod has no folder yet.
+ */
+export async function saveModWorkspace(bridge:Bridge, app:AppInfo):Promise<string | null>
+{
+	const folder:string = `${getWebRoot()}/mods/${getMod()}`;
+	const exists:boolean = await bridge.request('fs.stat', {path: folder}).then(({type}) => type === 'directory', () => false);
+	if (!exists)
+		return null;
+
+	const path:string = `${app.root}/.shadowcode/${getMod()}.code-workspace`;
+	const folders:{ name:string; path:string }[] = [{name: getMod(), path: folder}, {name: `${getMod()} (code)`, path: app.root}];
+	await bridge.request('fs.writeFile', {path, create: true, overwrite: true}, new TextEncoder().encode(JSON.stringify({folders}, null, '\t')));
+
+	return path;
 }
 
 /**

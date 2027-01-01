@@ -26,7 +26,7 @@ import { createServices } from './services';
 import './watermark.css';
 import { registerUnpacked } from './vsix';
 import { registerWorkers } from './workers';
-import { isWeb, setMod } from '../web/web';
+import { isWeb, saveModWorkspace, setMod } from '../web/web';
 
 export async function openWorkbench(container:HTMLElement, bridge:Bridge, app:AppInfo):Promise<void>
 {
@@ -38,6 +38,7 @@ export async function openWorkbench(container:HTMLElement, bridge:Bridge, app:Ap
 	registerCustomProvider('file', disk);
 	registerCustomProvider('vscode-userdata', new DiskProvider(bridge, app, app.userData));
 
+	const mod:string | null = isWeb && app.hasFolder ? await saveModWorkspace(bridge, app) : null;
 	await registerUnpacked(bridge, app);
 	prepareNodeExtensions(bridge, app);
 	if (app.hasFolder && !app.isDocuments || !isPhone)
@@ -51,7 +52,7 @@ export async function openWorkbench(container:HTMLElement, bridge:Bridge, app:Ap
 		workspaceProvider: {
 			trusted: true,
 			// Phones have their own start screen on top of an empty one
-			workspace: app.hasFolder || isPhone ? {folderUri: toFileUri(app.root)} : undefined,
+			workspace: mod ? {workspaceUri: toFileUri(mod)} : app.hasFolder || isPhone ? {folderUri: toFileUri(app.root)} : undefined,
 			// Each window has one folder, so only closing it is possible
 			async open(workspace)
 			{
