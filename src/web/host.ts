@@ -53,7 +53,10 @@ const STUBS:string = '/tmp/classes.zip';
  */
 export async function startProgram():Promise<string>
 {
-	const [stubs] = await Promise.all([download('classes.zip'), loadScript('../storage.js')]);
+	const [stubs] = await Promise.all([download('classes.zip'), loadScript('../storage.js')]).catch((error:Error) =>
+	{
+		throw new Error(`${error.message} The web version of Shadow Code only works inside the one of Shadow Engine, as its "shadowcode" folder.`);
+	});
 
 	const program:Partial<Program> = {};
 	const ready:Promise<void> = new Promise((resolve, reject) =>

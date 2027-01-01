@@ -51,6 +51,8 @@ export function fail(error:unknown):void
 {
 	console.error(error);
 
-	const details:string = error instanceof Error ? (error.stack ?? error.message) : String(error);
+	// Only Chromium starts the stack with the message
+	const stack:string = (error instanceof Error && error.stack) || '';
+	const details:string = stack.startsWith(String(error)) ? stack : `${error}\n${stack}`.trim();
 	window.showStartupError('Shadow Code could not start.', details);
 }
