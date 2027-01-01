@@ -1,5 +1,6 @@
 import type * as vscode from 'vscode';
 import { LanguageClient, RevealOutputChannelOn, State } from 'vscode-languageclient/browser';
+import { toRequestUrl } from '../bridge/pageSocket';
 import type { Bridge } from '../bridge/bridge';
 import type { AppInfo, DirectoryEntry, RunResult } from '../bridge/protocol';
 import { isScript } from '../scripts/scriptFiles';
@@ -160,7 +161,7 @@ function startServer(bridge:Bridge, app:AppInfo):Worker
 	const worker:Worker = new Worker(new URL('./server/worker.ts', import.meta.url), {type: 'module', name: 'Haxe language server'});
 	const options:ServerOptions = {
 		socketUrl: bridge.url,
-		requestUrl: bridge.url.replace('ws:', 'http:').replace('/bridge?', '/bridge/request?'),
+		requestUrl: toRequestUrl(bridge.url),
 		platform: app.platform,
 		root: app.root
 	};

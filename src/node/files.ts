@@ -100,7 +100,7 @@ export function createFiles({location}:ProgramSettings['extension'], {userData, 
 function readIncluded(name:string, requestUrl:string):Uint8Array | null
 {
 	const http:XMLHttpRequest = new XMLHttpRequest();
-	http.open('GET', new URL(name, requestUrl), false);
+	http.open('GET', new URL(`..${name}`, requestUrl), false);
 	http.responseType = 'arraybuffer';
 	http.send();
 

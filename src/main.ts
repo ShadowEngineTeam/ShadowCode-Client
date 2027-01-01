@@ -22,6 +22,8 @@ import { moveWindowControls } from './window/titleBar';
 import { showConnectionStatus } from './workbench/connectionStatus';
 import { registerVsix } from './workbench/vsix';
 import { openWorkbench } from './workbench/workbench';
+import { isWeb, prepareWeb } from './web/web';
+import { createPageUrl } from './bridge/pageSocket';
 
 /**
  * The app puts the port and token after the # of the address.
@@ -38,12 +40,22 @@ function createBridge():Bridge
 	return new Bridge(`ws://127.0.0.1:${port}/bridge?token=${token}`);
 }
 
-async function main():Promise<void>
+/**
+ * Without an app, all of it is in the page.
+ */
+async function createWebBridge():Promise<Bridge>
+{
+	if (!await prepareWeb())
+		return await new Promise(() => {});
+
+	return new Bridge(createPageUrl(await (await import('./web/host')).startProgram()));
+}
+
+async function main(bridge:Bridge):Promise<void>
 {
 	if (isPhone)
 		stayOpen(async () => (await getService(IStorageService)).flush(WillSaveStateReason.SHUTDOWN));
 
-	const bridge:Bridge = createBridge();
 	bridge.connect();
 
 	const info:AppInfo = await bridge.request('app.info');
@@ -85,10 +97,9 @@ async function main():Promise<void>
 	registerScripts(api, bridge, app);
 	registerEngine(api, bridge);
 	if (isPhone)
-	{
 		(await import('./mobile/phoneLayout')).followProject(api);
+	if (isPhone || isWeb)
 		(await import('./mobile/projects')).registerProjects(api, bridge, app);
-	}
 	registerGameOutput(api, bridge);
 	registerAddFiles(api, app);
 	await useSystemDialogs(bridge);
@@ -106,5 +117,14 @@ async function main():Promise<void>
 }
 
 ignoreCancellations();
-const startupDone:()=>void = watchStartup();
-main().then(startupDone, fail);
+if (isWeb)
+	// Its download can take longer than starting does
+	createWebBridge().then(start, fail);
+else
+	start();
+
+function start(web?:Bridge):void
+{
+	const startupDone:()=>void = watchStartup();
+	(async () => await main(web ?? createBridge()))().then(startupDone, fail);
+}

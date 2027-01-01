@@ -31,6 +31,7 @@ import type { IEditorOverrideServices } from '@codingame/monaco-vscode-api';
 import type { Bridge } from '../bridge/bridge';
 import type { AppInfo } from '../bridge/protocol';
 import { isPhone } from '../mobile/app';
+import { isWeb } from '../web/web';
 import { defaultLayout } from './defaults';
 import { diskStorage } from './diskStorage';
 
@@ -39,7 +40,7 @@ export async function createServices(bridge:Bridge, app:AppInfo):Promise<IEditor
 	// Only one of them can be loaded, both would try to make the layout
 	const layout:{ default:()=>IEditorOverrideServices } = isPhone ? await import('@codingame/monaco-vscode-views-service-override') : await import('@codingame/monaco-vscode-workbench-service-override');
 
-	const computer:IEditorOverrideServices = isPhone ? {} : await (await import('./computerServices')).createComputerServices(bridge, app);
+	const computer:IEditorOverrideServices = isPhone || isWeb ? {} : await (await import('./computerServices')).createComputerServices(bridge, app);
 
 	return {
 		...log(),

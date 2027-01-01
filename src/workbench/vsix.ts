@@ -16,6 +16,7 @@ import type { AppInfo, UnpackedExtension } from '../bridge/protocol';
 import { isPhone, showDone } from '../mobile/app';
 import { allowNodeExtensions } from '../node/extensions';
 import { downloadExtension } from '../node/files';
+import { getFileUrl, isWeb } from '../web/web';
 import { isIncluded } from './defaults';
 
 const START_TIME:number = 3000;
@@ -29,6 +30,8 @@ function getLocation(name:string):URI
 	return URI.from({scheme: CustomSchemas.extensionFile, authority: 'installed', path: `/${name}`});
 }
 
+let getAddress = (file:string):string => new URL(`/extensions/${file.split('/').map(encodeURIComponent).join('/')}`, location.href).href;
+
 /**
  * The address of the app is a new one on every start, so the editor remembers extensions by a location that stays the same.
  */
@@ -40,7 +43,7 @@ function register({name, files}:UnpackedExtension):void
 	for (const file of files)
 	{
 		const uri:URI = URI.joinPath(getLocation(name), file);
-		const address:string = new URL(`/extensions/${name}/${file.split('/').map(encodeURIComponent).join('/')}`, location.href).href;
+		const address:string = getAddress(`${name}/${file}`);
 		store.add(FileAccess.registerStaticBrowserUri(uri, URI.parse(address)));
 		store.add(registerExtensionFile(new RegisteredUriFile(uri, address)));
 	}
@@ -49,8 +52,10 @@ function register({name, files}:UnpackedExtension):void
 /**
  * Has to be done before the editor looks for its extensions.
  */
-export async function registerUnpacked(bridge:Bridge):Promise<void>
+export async function registerUnpacked(bridge:Bridge, app:AppInfo):Promise<void>
 {
+	if (isWeb)
+		getAddress = (file) => getFileUrl(bridge.url, `${app.userData}/User/extensions/${file}`);
 	(await bridge.request('extensions.list')).forEach(register);
 }
 

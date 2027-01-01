@@ -5,6 +5,7 @@ import { chooseFile, waitForPhone } from '../files/dialogs';
 import { toFileUri } from '../files/paths';
 import { showAbout } from './about';
 import { isDocument } from './documents';
+import { getWebRoot, isWeb, setMod } from '../web/web';
 import { showExtensions } from './extensionsPage';
 import { showSettings } from './settingsPage';
 import { type RecentFolder, rememberRecent } from './recent';
@@ -14,7 +15,8 @@ import { type RecentFolder, rememberRecent } from './recent';
  */
 export function registerProjects(api:typeof vscode, bridge:Bridge, app:AppInfo):void
 {
-	const getProjects = ():string => `${window.shadowCodeApp?.getRoot()}/projects`;
+	const getRoot = ():string | undefined => isWeb ? getWebRoot() : window.shadowCodeApp?.getRoot();
+	const getProjects = ():string => `${getRoot()}/projects`;
 
 	async function open(folder:string, mod:string):Promise<void>
 	{
@@ -27,7 +29,10 @@ export function registerProjects(api:typeof vscode, bridge:Bridge, app:AppInfo):
 			if (!await api.workspace.saveAll())
 				return;
 
-			await bridge.request('project.open', {folder: isDocument(folder) ? '' : folder, mod: mod || null});
+			if (isWeb)
+				setMod(mod.slice(mod.lastIndexOf('/') + 1));
+			else
+				await bridge.request('project.open', {folder: isDocument(folder) ? '' : folder, mod: mod || null});
 			window.shadowCodeApp?.remember(folder, mod);
 			await rememberRecent(bridge, app, {folder, mod});
 			location.reload();
@@ -48,7 +53,7 @@ export function registerProjects(api:typeof vscode, bridge:Bridge, app:AppInfo):
 		await open(folder, isMod ? mods + folder.slice(folder.lastIndexOf('/')) : '');
 	}
 
-	const openMod = (name:string):Promise<void> => open(`${getProjects()}/${name}`, `${window.shadowCodeApp?.getRoot()}/mods/${name}`);
+	const openMod = (name:string):Promise<void> => open(`${getProjects()}/${name}`, `${getRoot()}/mods/${name}`);
 
 	function openLast():void
 	{
@@ -64,6 +69,13 @@ export function registerProjects(api:typeof vscode, bridge:Bridge, app:AppInfo):
 	api.commands.registerCommand('shadowCode.about', () => showAbout(app));
 	api.commands.registerCommand('shadowCode.openFile', async () =>
 	{
+		if (isWeb)
+		{
+			await api.commands.executeCommand('workbench.action.files.openFile');
+
+			return;
+		}
+
 		const file:string | null = await chooseFile(bridge, false, '');
 		if (file !== null)
 			await api.commands.executeCommand('vscode.open', toFileUri(file));
@@ -74,6 +86,13 @@ export function registerProjects(api:typeof vscode, bridge:Bridge, app:AppInfo):
 		if (recent)
 		{
 			await open(recent.folder, recent.mod);
+			return;
+		}
+
+		if (isWeb)
+		{
+			await api.commands.executeCommand('shadowCode.switchMod');
+
 			return;
 		}
 

@@ -8,15 +8,17 @@ import { defaultSettings } from './defaults';
 
 const TRUSTED:string = 'shadowCode.trustedRepositories';
 
+const getAddress = (file:string):string => new URL(`${import.meta.env.BASE_URL}git/${file}`, document.baseURI).href;
+
 /**
  * The Git extension of VS Code, made with updateGit.mjs. It uses libgit2, see source/project/Git.hx.
  */
 export async function registerGit():Promise<void>
 {
-	const [manifest, files] = await Promise.all(['package.json', 'files.json'].map(async (name) => await (await fetch(`/git/${name}`)).json()));
+	const [manifest, files] = await Promise.all(['package.json', 'files.json'].map(async (name) => await (await fetch(getAddress(name))).json()));
 	const {registerFileUrl} = registerExtension(manifest, ExtensionHostKind.LocalWebWorker, {system: true, path: '/git'});
 	for (const file of files)
-		registerFileUrl(file, new URL(`/git/${file}`, location.href).href);
+		registerFileUrl(file, getAddress(file));
 }
 
 /**

@@ -5,6 +5,7 @@
 	"scripts": {
 		"dev": "vite",
 		"build": "tsc && vite build",
+		"web": "tsc && vite build --mode web",
 		"check": "tsc",
 		"docs": "node updateDocs.mjs",
 		"git": "node updateGit.mjs",

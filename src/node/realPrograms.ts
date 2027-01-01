@@ -1,3 +1,4 @@
+import { toSocketUrl } from '../bridge/pageSocket';
 import { Bridge, BridgeError } from '../bridge/bridge';
 import type { ProgramStart, RunResult } from '../bridge/protocol';
 import type { SyncRequest } from '../bridge/syncRequest';
@@ -34,7 +35,7 @@ export function createRealPrograms({requestUrl, environment}:NodeOptions, reques
 		start(settings, onMessage)
 		{
 			// Each worker has its own connection, only once one is needed
-			bridge ??= new Bridge(requestUrl.replace(/^http/, 'ws').replace('/bridge/request?', '/bridge?'));
+			bridge ??= new Bridge(toSocketUrl(requestUrl));
 			bridge.connect();
 			const used:Bridge = bridge;
 			const all:ProgramStart = complete(settings);

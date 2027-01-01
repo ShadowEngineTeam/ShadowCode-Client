@@ -5,8 +5,10 @@ import type { IExtensionManifest } from '@codingame/monaco-vscode-api/vscode/vs/
 import { ExtensionManifestPropertiesService } from '@codingame/monaco-vscode-api/vscode/vs/workbench/services/extensions/common/extensionManifestPropertiesService';
 import { ExtensionsProposedApi } from '@codingame/monaco-vscode-extensions-service-override/vscode/vs/workbench/services/extensions/common/extensionsProposedApi';
 import type { Bridge } from '../bridge/bridge';
+import { toRequestUrl } from '../bridge/pageSocket';
 import type { AppInfo } from '../bridge/protocol';
 import { isPhone } from '../mobile/app';
+import { isWeb } from '../web/web';
 import { CHANNEL, type NodeMessage } from './channel';
 
 const WEB_TAG:string = '__web_extension';
@@ -118,9 +120,9 @@ function answerWorker(bridge:Bridge, app:AppInfo):void
 					return;
 
 				isWaiting = false;
-				const environment:Record<string, string> | null = isPhone ? null : await bridge.request('program.environment');
+				const environment:Record<string, string> | null = isPhone || isWeb ? null : await bridge.request('program.environment');
 				channel.postMessage({type: 'options', options: {
-					requestUrl: bridge.url.replace('ws:', 'http:').replace('/bridge?', '/bridge/request?'),
+					requestUrl: toRequestUrl(bridge.url),
 					platform: app.platform,
 					root: app.root,
 					userData: app.userData,

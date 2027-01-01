@@ -1,4 +1,5 @@
 import { type Frame, packFrame, unpackFrame } from './frames';
+import { openSocket, type Socket } from './pageSocket';
 import type { ErrorCode, EventMessage, Events, Method, Requests, ResponseMessage } from './protocol';
 
 export type ConnectionState = 'connecting' | 'connected' | 'closed';
@@ -29,7 +30,7 @@ const CONNECT_TIMEOUT:number = 10000;
  */
 export class Bridge
 {
-	private socket:WebSocket | undefined;
+	private socket:Socket | undefined;
 	private currentState:ConnectionState = 'closed';
 	private nextId:number = 1;
 	private retryDelay:number = FIRST_RETRY_DELAY;
@@ -61,7 +62,7 @@ export class Bridge
 	public dispose():void
 	{
 		clearTimeout(this.retryTimer);
-		const socket:WebSocket | undefined = this.socket;
+		const socket:Socket | undefined = this.socket;
 		this.socket = undefined;
 		socket?.close();
 		this.rejectPending();
@@ -81,7 +82,7 @@ export class Bridge
 		if (answer)
 			return await answer as Requests[M]['result'];
 
-		const socket:WebSocket = await this.connected();
+		const socket:Socket = await this.connected();
 		const id:number = this.nextId++;
 		const message:object = {id, method, params};
 
@@ -110,7 +111,7 @@ export class Bridge
 	private open():void
 	{
 		this.setState('connecting');
-		const socket:WebSocket = new WebSocket(this.url);
+		const socket:Socket = openSocket(this.url);
 		socket.binaryType = 'arraybuffer';
 		this.socket = socket;
 
@@ -136,7 +137,7 @@ export class Bridge
 		};
 	}
 
-	private connected():Promise<WebSocket>
+	private connected():Promise<Socket>
 	{
 		if (this.currentState === 'connected')
 			return Promise.resolve(this.socket!);

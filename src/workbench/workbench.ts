@@ -26,17 +26,19 @@ import { createServices } from './services';
 import './watermark.css';
 import { registerUnpacked } from './vsix';
 import { registerWorkers } from './workers';
+import { isWeb, setMod } from '../web/web';
 
 export async function openWorkbench(container:HTMLElement, bridge:Bridge, app:AppInfo):Promise<void>
 {
 	registerWorkers();
-	await prepareExtensionFiles();
+	if (!isWeb)
+		await prepareExtensionFiles();
 
 	const disk:DiskProvider = new DiskProvider(bridge, app);
 	registerCustomProvider('file', disk);
 	registerCustomProvider('vscode-userdata', new DiskProvider(bridge, app, app.userData));
 
-	await registerUnpacked(bridge);
+	await registerUnpacked(bridge, app);
 	prepareNodeExtensions(bridge, app);
 	if (app.hasFolder && !app.isDocuments || !isPhone)
 		await registerGit();
@@ -56,7 +58,10 @@ export async function openWorkbench(container:HTMLElement, bridge:Bridge, app:Ap
 				if (workspace || isPhone || !app.hasFolder)
 					return false;
 
-				await bridge.request('project.close');
+				if (isWeb)
+					setMod('');
+				else
+					await bridge.request('project.close');
 				location.reload();
 
 				return true;

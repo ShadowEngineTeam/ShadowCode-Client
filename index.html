@@ -77,6 +77,10 @@
 			}
 
 			async function update() {
+				// The web version has none
+				if (!params.has('port'))
+					return;
+
 				const state = await request('window.state');
 				controls.hidden = !state.customFrame;
 				resizer.hidden = !state.customFrame || state.maximized;
@@ -96,8 +100,7 @@
 				timeout = setTimeout(update, 50);
 			});
 
-			if (params.has('port'))
-				update();
+			update();
 		})();
 	</script>
 	<script type="module" src="/src/main.ts" onerror="showStartupError('The editor files could not be loaded.')"></script>

@@ -1,10 +1,11 @@
-import { getService, IEditorService, IFileDialogService } from '@codingame/monaco-vscode-api';
+import { getService, ICommandService, IEditorService, IFileDialogService } from '@codingame/monaco-vscode-api';
 import { basename } from '@codingame/monaco-vscode-api/vscode/vs/base/common/resources';
 import { URI } from '@codingame/monaco-vscode-api/vscode/vs/base/common/uri';
 import type { Bridge } from '../bridge/bridge';
 import type { PhoneApp } from '../mobile/app';
 import { canClose } from '../window/closePrompt';
 import { isDocument } from '../mobile/documents';
+import { isWeb } from '../web/web';
 
 /**
  * Uses the file dialogs of the system instead of VS Code's own list of files, that stays for systems without them.
@@ -58,6 +59,12 @@ export async function useSystemDialogs(bridge:Bridge):Promise<void>
  */
 async function chooseFolder(bridge:Bridge):Promise<void>
 {
+	if (isWeb)
+	{
+		await (await getService(ICommandService)).executeCommand('shadowCode.switchMod');
+
+		return;
+	}
 	if (window.shadowCodeApp || !await canClose())
 		return;
 
